@@ -24,3 +24,18 @@ export function formatFileSize(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
   return `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`
 }
+
+export const LIBRARY_CLASSIFICATIONS = ["UMUM", "TERBATAS", "RAHASIA"] as const
+export type LibraryClassificationValue = (typeof LIBRARY_CLASSIFICATIONS)[number]
+
+export const LIBRARY_CLASSIFICATION_LABEL: Record<LibraryClassificationValue, string> = {
+  UMUM: "Umum",
+  TERBATAS: "Terbatas",
+  RAHASIA: "Rahasia",
+}
+
+export const LIBRARY_CLASSIFICATION_HINT: Record<LibraryClassificationValue, string> = {
+  UMUM: "Dapat dibaca seluruh pegawai.",
+  TERBATAS: "Hanya pegawai atau bagian yang Anda pilih.",
+  RAHASIA: "Hanya pengelola Perpustakaan; tidak tampil di akun pegawai.",
+}

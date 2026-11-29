@@ -1,5 +1,5 @@
 /* Lapisan teks pdf.js untuk penampil sorot Perpustakaan
-   (components/library-pdf-highlight-viewer.tsx). Disalin seperlunya dari
+   (components/library-reader.tsx). Disalin seperlunya dari
    pdfjs-dist/web/pdf_viewer.css (.textLayer) — tanpa gambar/ikon viewer. */
 .hris-pdf-text {
   position: absolute;

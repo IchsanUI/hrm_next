@@ -11,6 +11,7 @@ import {
   FileText,
   Layers,
   Loader2,
+  Lock,
   Pencil,
   Plus,
   RefreshCw,
@@ -29,6 +30,10 @@ import {
   LIBRARY_CATEGORY_HINT,
   LIBRARY_CATEGORY_LABEL,
   formatFileSize,
+  LIBRARY_CLASSIFICATIONS,
+  LIBRARY_CLASSIFICATION_HINT,
+  LIBRARY_CLASSIFICATION_LABEL,
+  type LibraryClassificationValue,
 } from "@/lib/library-labels"
 import {
   LIBRARY_SETTINGS_LIMITS,
@@ -74,6 +79,10 @@ export type LibraryAdminRow = {
   title: string
   documentNumber: string | null
   category: LibraryCategory
+  classification: LibraryClassificationValue
+  accessDepartmentIds: number[]
+  accessEmployeeIds: number[]
+  audienceCount: number // pegawai yang berhak membaca (target "Dibaca x/y")
   description: string | null
   effectiveDate: string | null // yyyy-mm-dd
   originalName: string
@@ -92,6 +101,9 @@ export type LibraryAdminRow = {
   partCount: number // jumlah bagian lanjutan (untuk dokumen utama)
 }
 
+export type LibraryDepartmentOption = { id: number; name: string }
+export type LibraryEmployeeOption = { id: number; name: string; employeeNumber: string; departmentName: string }
+
 const CATEGORY_ITEMS = LIBRARY_CATEGORIES.map((value) => ({ value, label: LIBRARY_CATEGORY_LABEL[value] }))
 const MAX_SIZE = 10 * 1024 * 1024
 
@@ -106,14 +118,16 @@ function fileUrl(publicId: string, download = false) {
 
 export function LibraryManager({
   rows,
-  activeEmployeeCount,
+  departments,
+  employees,
   textSummary,
   settings,
   ocrEngineAvailable,
   isSuperAdmin,
 }: {
   rows: LibraryAdminRow[]
-  activeEmployeeCount: number
+  departments: LibraryDepartmentOption[]
+  employees: LibraryEmployeeOption[]
   textSummary: string[]
   settings: LibrarySettingsValues
   ocrEngineAvailable: boolean
@@ -217,8 +231,8 @@ export function LibraryManager({
         ) : (
           <ul className="divide-y">
             {filtered.map((row) => {
-              const percent = activeEmployeeCount
-                ? Math.round((row.readerCount / activeEmployeeCount) * 100)
+              const percent = row.audienceCount
+                ? Math.min(100, Math.round((row.readerCount / row.audienceCount) * 100))
                 : 0
               return (
                 <li key={row.publicId} className="grid gap-3 px-4 py-4 lg:grid-cols-[minmax(0,1fr)_12rem_auto] lg:items-center">
@@ -241,6 +255,16 @@ export function LibraryManager({
                           </Badge>
                         ) : null}
                         {!row.isPublished ? <Badge variant="outline">Draf</Badge> : null}
+                        {row.classification !== "UMUM" ? (
+                          <Badge
+                            variant="outline"
+                            className="border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+                          >
+                            <Lock className="size-3" />
+                            {LIBRARY_CLASSIFICATION_LABEL[row.classification]}
+                            {row.classification === "TERBATAS" ? ` · ${row.audienceCount} pegawai` : ""}
+                          </Badge>
+                        ) : null}
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         <span className="font-medium text-foreground/80">{LIBRARY_CATEGORY_LABEL[row.category]}</span>
@@ -274,7 +298,7 @@ export function LibraryManager({
                   <button
                     type="button"
                     onClick={() => setReadersTarget(row)}
-                    disabled={!row.isPublished}
+                    disabled={!row.isPublished || row.classification === "RAHASIA"}
                     className="grid gap-1.5 rounded-md p-1 text-left transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
                     title="Lihat siapa saja yang sudah/belum membaca"
                   >
@@ -284,7 +308,7 @@ export function LibraryManager({
                         Dibaca
                       </span>
                       <span className="font-medium tabular-nums">
-                        {row.readerCount}/{activeEmployeeCount}
+                        {row.classification === "RAHASIA" ? "Hanya pengelola" : `${row.readerCount}/${row.audienceCount}`}
                       </span>
                     </span>
                     <span className="h-1.5 overflow-hidden rounded-full bg-muted">
@@ -328,6 +352,8 @@ export function LibraryManager({
           key={formTarget === "new" ? "new" : formTarget.publicId}
           target={formTarget}
           parentOptions={parentOptions}
+          departments={departments}
+          employees={employees}
           parentTitle={formTarget === "new" ? null : (parentTitle(formTarget.partOfPublicId) ?? null)}
           onClose={() => setFormTarget(null)}
         />
@@ -352,11 +378,15 @@ export function LibraryManager({
 function LibraryFormDialog({
   target,
   parentOptions,
+  departments,
+  employees,
   parentTitle,
   onClose,
 }: {
   target: LibraryAdminRow | "new"
   parentOptions: LibraryAdminRow[]
+  departments: LibraryDepartmentOption[]
+  employees: LibraryEmployeeOption[]
   parentTitle: string | null
   onClose: () => void
 }) {
@@ -366,6 +396,9 @@ function LibraryFormDialog({
   const [category, setCategory] = useState<LibraryCategory | "">(row?.category ?? "")
   const [isPublished, setIsPublished] = useState(row?.isPublished ?? true)
   const [notify, setNotify] = useState(isNew)
+  const [classification, setClassification] = useState<LibraryClassificationValue>(row?.classification ?? "UMUM")
+  const [accessDepartments, setAccessDepartments] = useState<number[]>(row?.accessDepartmentIds ?? [])
+  const [accessEmployees, setAccessEmployees] = useState<number[]>(row?.accessEmployeeIds ?? [])
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -413,6 +446,9 @@ function LibraryFormDialog({
     const asPart = isNew && isPart
     if (asPart && !partOf) return setError("Pilih dokumen Bagian 1.")
     if (!asPart && !editingPart && !category) return setError("Pilih kategori dokumen.")
+    if (!metaFollowsParent && classification === "TERBATAS" && !accessDepartments.length && !accessEmployees.length) {
+      return setError("Dokumen Terbatas harus menunjuk minimal satu bagian atau satu pegawai.")
+    }
     if (isNew && !file) return setError("Pilih file PDF terlebih dahulu.")
     if (checking) return setError("Tunggu pemeriksaan file selesai.")
     if (check?.rejectReason) return setError(check.rejectReason)
@@ -421,6 +457,9 @@ function LibraryFormDialog({
     if (category) formData.set("category", category)
     formData.delete("file")
     if (file) formData.set("file", file)
+    formData.set("classification", classification)
+    formData.set("accessDepartmentIds", JSON.stringify(accessDepartments))
+    formData.set("accessEmployeeIds", JSON.stringify(accessEmployees))
     if (isPublished) formData.set("isPublished", "on")
     if (isPublished && notify) formData.set("notify", "on")
     if (ocr && check && !check.ocrLockedReason) formData.set("ocr", "on")
@@ -624,6 +663,19 @@ function LibraryFormDialog({
           </div>
 
           {metaFollowsParent ? null : (
+            <ClassificationField
+              value={classification}
+              onChange={setClassification}
+              departments={departments}
+              employees={employees}
+              selectedDepartments={accessDepartments}
+              onDepartmentsChange={setAccessDepartments}
+              selectedEmployees={accessEmployees}
+              onEmployeesChange={setAccessEmployees}
+            />
+          )}
+
+          {metaFollowsParent ? null : (
             <div className="grid gap-3 rounded-md border bg-muted/30 p-3">
               <label className="flex items-start gap-2.5 text-sm">
                 <Checkbox checked={isPublished} onCheckedChange={(v) => setIsPublished(v === true)} className="mt-0.5" />
@@ -636,13 +688,15 @@ function LibraryFormDialog({
               </label>
               <label className={cn("flex items-start gap-2.5 text-sm", !isPublished && "opacity-50")}>
                 <Checkbox
-                  checked={isPublished && notify}
-                  disabled={!isPublished}
+                  checked={isPublished && notify && classification !== "RAHASIA"}
+                  disabled={!isPublished || classification === "RAHASIA"}
                   onCheckedChange={(v) => setNotify(v === true)}
                   className="mt-0.5"
                 />
                 <span>
-                  <span className="font-medium">Kirim notifikasi ke semua pegawai</span>
+                  <span className="font-medium">
+                    {classification === "UMUM" ? "Kirim notifikasi ke semua pegawai" : classification === "TERBATAS" ? "Kirim notifikasi ke pegawai yang berhak" : "Notifikasi tidak dikirim"}
+                  </span>
                   <span className="block text-xs text-muted-foreground">
                     {isNew
                       ? "Pegawai aktif menerima pemberitahuan dokumen baru."
@@ -1173,5 +1227,146 @@ function SettingsDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+// Pilihan klasifikasi dokumen + penunjukan bagian/pegawai untuk dokumen Terbatas.
+function ClassificationField({
+  value,
+  onChange,
+  departments,
+  employees,
+  selectedDepartments,
+  onDepartmentsChange,
+  selectedEmployees,
+  onEmployeesChange,
+}: {
+  value: LibraryClassificationValue
+  onChange: (value: LibraryClassificationValue) => void
+  departments: LibraryDepartmentOption[]
+  employees: LibraryEmployeeOption[]
+  selectedDepartments: number[]
+  onDepartmentsChange: (ids: number[]) => void
+  selectedEmployees: number[]
+  onEmployeesChange: (ids: number[]) => void
+}) {
+  const [search, setSearch] = useState("")
+  const toggle = (list: number[], id: number) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id])
+  const employeeById = useMemo(() => new Map(employees.map((e) => [e.id, e])), [employees])
+  const matches = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return []
+    return employees
+      .filter((e) => [e.name, e.employeeNumber, e.departmentName].some((v) => v.toLowerCase().includes(q)))
+      .slice(0, 30)
+  }, [employees, search])
+
+  return (
+    <div className="grid gap-2">
+      <Label>Klasifikasi</Label>
+      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Klasifikasi dokumen">
+        {LIBRARY_CLASSIFICATIONS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            role="radio"
+            aria-checked={value === c}
+            onClick={() => onChange(c)}
+            className={cn(
+              "rounded-md border px-3 py-2 text-left transition-colors",
+              value === c ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-muted"
+            )}
+          >
+            <span className="flex items-center gap-1.5 text-sm font-medium">
+              {c !== "UMUM" ? <Lock className="size-3.5" /> : null}
+              {LIBRARY_CLASSIFICATION_LABEL[c]}
+            </span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">{LIBRARY_CLASSIFICATION_HINT[c]}</span>
+          </button>
+        ))}
+      </div>
+
+      {value === "TERBATAS" ? (
+        <div className="grid gap-3 rounded-md border bg-muted/30 p-3">
+          <div className="grid gap-1.5">
+            <p className="text-xs font-medium">Bagian yang boleh membaca</p>
+            <div className="flex flex-wrap gap-1.5">
+              {departments.map((d) => {
+                const on = selectedDepartments.includes(d.id)
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => onDepartmentsChange(toggle(selectedDepartments, d.id))}
+                    className={cn(
+                      "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                      on ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-muted"
+                    )}
+                  >
+                    {d.name}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="grid gap-1.5">
+            <p className="text-xs font-medium">Pegawai tertentu (tambahan)</p>
+            {selectedEmployees.length ? (
+              <div className="flex flex-wrap gap-1.5">
+                {selectedEmployees.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => onEmployeesChange(selectedEmployees.filter((x) => x !== id))}
+                    className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground"
+                    title="Klik untuk menghapus"
+                  >
+                    {employeeById.get(id)?.name ?? `Pegawai #${id}`}
+                    <span aria-hidden>×</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari nama, NIP, atau bagian pegawai"
+                className="bg-background pl-8"
+              />
+            </div>
+            {matches.length ? (
+              <ul className="max-h-44 divide-y overflow-y-auto rounded-md border bg-background">
+                {matches.map((e) => {
+                  const on = selectedEmployees.includes(e.id)
+                  return (
+                    <li key={e.id}>
+                      <button
+                        type="button"
+                        onClick={() => onEmployeesChange(toggle(selectedEmployees, e.id))}
+                        className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-muted"
+                      >
+                        <Checkbox checked={on} tabIndex={-1} className="pointer-events-none" />
+                        <span className="min-w-0 flex-1 truncate">{e.name}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">{e.departmentName}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : search.trim() ? (
+              <p className="text-xs text-muted-foreground">Tidak ada pegawai yang cocok.</p>
+            ) : null}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Pegawai yang termasuk salah satu bagian di atas <strong>atau</strong> ditunjuk satu per satu dapat membaca
+            dokumen ini. Pengelola Perpustakaan selalu dapat membacanya.
+          </p>
+        </div>
+      ) : null}
+    </div>
   )
 }

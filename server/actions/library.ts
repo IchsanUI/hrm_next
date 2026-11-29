@@ -8,7 +8,14 @@ import { prisma } from "@/lib/prisma"
 import { logActivity } from "@/lib/activity-log"
 import { createNotificationForUsers } from "@/lib/notifications"
 import { deleteLibraryFile, readLibraryUpload, writeLibraryPdf } from "@/lib/library-storage"
-import { LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABEL } from "@/lib/library-labels"
+import {
+  LIBRARY_CATEGORIES,
+  LIBRARY_CATEGORY_LABEL,
+  LIBRARY_CLASSIFICATIONS,
+  LIBRARY_CLASSIFICATION_LABEL,
+  type LibraryClassificationValue,
+} from "@/lib/library-labels"
+import { libraryAudienceWhere } from "@/lib/library-access"
 import {
   analyzePdfText,
   buildPdfCheck,
@@ -78,9 +85,44 @@ function revalidateLibrary() {
   revalidatePath("/pegawai/perpustakaan", "layout")
 }
 
-async function notifyEmployees(publicId: string, title: string, categoryLabel: string) {
+type AccessInput = { classification: LibraryClassificationValue; departmentIds: number[]; employeeIds: number[] }
+
+function parseIdList(value: FormDataEntryValue | null): number[] {
+  try {
+    const list = JSON.parse(String(value ?? "[]"))
+    if (!Array.isArray(list)) return []
+    return [...new Set(list.map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 2000)
+  } catch {
+    return []
+  }
+}
+
+// Klasifikasi + daftar akses dari form. Terbatas wajib menunjuk minimal satu
+// bagian atau pegawai; id yang tidak ada dibuang.
+async function parseAccess(formData: FormData): Promise<{ error: string } | { access: AccessInput }> {
+  const raw = String(formData.get("classification") ?? "UMUM")
+  if (!LIBRARY_CLASSIFICATIONS.includes(raw as LibraryClassificationValue)) return { error: "Klasifikasi dokumen tidak valid." }
+  const classification = raw as LibraryClassificationValue
+  if (classification !== "TERBATAS") return { access: { classification, departmentIds: [], employeeIds: [] } }
+
+  const [departments, employees] = await Promise.all([
+    prisma.department.findMany({ where: { id: { in: parseIdList(formData.get("accessDepartmentIds")) } }, select: { id: true } }),
+    prisma.employee.findMany({
+      where: { id: { in: parseIdList(formData.get("accessEmployeeIds")) }, isDeleted: false },
+      select: { id: true },
+    }),
+  ])
+  if (!departments.length && !employees.length) {
+    return { error: "Dokumen Terbatas harus menunjuk minimal satu bagian atau satu pegawai." }
+  }
+  return { access: { classification, departmentIds: departments.map((d) => d.id), employeeIds: employees.map((e) => e.id) } }
+}
+
+async function notifyEmployees(publicId: string, title: string, categoryLabel: string, access: AccessInput) {
+  const audience = libraryAudienceWhere(access.classification, access.departmentIds, access.employeeIds)
+  if (!audience) return // Rahasia: tidak ada pegawai yang diberi tahu
   const users = await prisma.user.findMany({
-    where: { isActive: true, employee: { isActive: true, isDeleted: false } },
+    where: { isActive: true, employee: audience },
     select: { id: true },
   })
   await createNotificationForUsers(
@@ -91,6 +133,13 @@ async function notifyEmployees(publicId: string, title: string, categoryLabel: s
       link: `/pegawai/perpustakaan/${publicId}`,
     }
   )
+}
+
+function accessRows(documentId: number, access: AccessInput) {
+  return [
+    ...access.departmentIds.map((departmentId) => ({ documentId, departmentId })),
+    ...access.employeeIds.map((employeeId) => ({ documentId, employeeId })),
+  ]
 }
 
 // Baca & periksa PDF yang diunggah: format, teks per halaman, dan batas
@@ -149,6 +198,13 @@ export async function createLibraryDocumentAction(
   if ("error" in parentResult) return { error: parentResult.error }
   const { parent } = parentResult
 
+  // Bagian lanjutan mengikuti klasifikasi dokumen utamanya.
+  const accessResult = parent ? null : await parseAccess(formData)
+  if (accessResult && "error" in accessResult) return { error: accessResult.error }
+  const access: AccessInput = accessResult
+    ? accessResult.access
+    : { classification: parent!.classification, departmentIds: [], employeeIds: [] }
+
   // Bagian lanjutan mengikuti keterangan Bagian 1.
   const meta = parent
     ? ({
@@ -179,6 +235,7 @@ export async function createLibraryDocumentAction(
         ...saved,
         pageCount: analysis.totalPages,
         isPublished,
+        classification: access.classification,
         uploadedBy: user.username,
         ocrRequested,
         partOfId: parent?.id ?? null,
@@ -189,6 +246,10 @@ export async function createLibraryDocumentAction(
     await deleteLibraryFile(saved.storedName)
     console.error("Gagal menyimpan dokumen perpustakaan:", err)
     return { error: "Dokumen gagal disimpan. Coba lagi." }
+  }
+
+  if (!parent && access.classification === "TERBATAS") {
+    await prisma.libraryDocumentAccess.createMany({ data: accessRows(doc.id, access) })
   }
 
   // Teks disimpan setelah dokumen ada. Kalau gagal, dokumen tetap tersimpan
@@ -206,11 +267,11 @@ export async function createLibraryDocumentAction(
     username: user.username,
     action: "CREATE",
     entityType: "LibraryDocument",
-    description: `${user.username} menambahkan dokumen Perpustakaan "${doc.title}"${partLabel} (${LIBRARY_CATEGORY_LABEL[doc.category]}${isPublished ? "" : ", draf"}; ${analysis.totalPages} hlm, ${check.scanPageCount} hlm scan${check.scanPageCount ? (ocrRequested ? ", dengan OCR" : ", tanpa OCR") : ""}).`,
+    description: `${user.username} menambahkan dokumen Perpustakaan "${doc.title}"${partLabel} (${LIBRARY_CATEGORY_LABEL[doc.category]}, ${LIBRARY_CLASSIFICATION_LABEL[access.classification]}${isPublished ? "" : ", draf"}; ${analysis.totalPages} hlm, ${check.scanPageCount} hlm scan${check.scanPageCount ? (ocrRequested ? ", dengan OCR" : ", tanpa OCR") : ""}).`,
   })
 
   if (!parent && isPublished && formData.get("notify") === "on") {
-    await notifyEmployees(doc.publicId, doc.title, LIBRARY_CATEGORY_LABEL[doc.category])
+    await notifyEmployees(doc.publicId, doc.title, LIBRARY_CATEGORY_LABEL[doc.category], access)
   }
 
   revalidateLibrary()
@@ -241,6 +302,9 @@ export async function updateLibraryDocumentAction(
       } as const)
     : parseMeta(formData)
   if ("error" in meta) return { error: meta.error }
+  const accessResult = parent ? null : await parseAccess(formData)
+  if (accessResult && "error" in accessResult) return { error: accessResult.error }
+  const access: AccessInput | null = accessResult ? accessResult.access : null
 
   // File pengganti opsional. Kalau ada, file lama baru dihapus SETELAH data
   // tersimpan, supaya dokumen tidak pernah kehilangan file.
@@ -261,8 +325,13 @@ export async function updateLibraryDocumentAction(
           ...meta.data,
           ...(saved ? { ...saved, pageCount: inspected!.analysis.totalPages, ocrRequested } : {}),
           isPublished,
+          ...(access ? { classification: access.classification } : {}),
         },
       })
+      if (access) {
+        await tx.libraryDocumentAccess.deleteMany({ where: { documentId: existing.id } })
+        if (access.classification === "TERBATAS") await tx.libraryDocumentAccess.createMany({ data: accessRows(existing.id, access) })
+      }
       // Bagian lanjutan selalu mengikuti keterangan & status terbit Bagian 1.
       if (!parent) {
         await tx.libraryDocument.updateMany({
@@ -273,6 +342,7 @@ export async function updateLibraryDocumentAction(
             category: meta.data.category,
             effectiveDate: meta.data.effectiveDate,
             isPublished,
+            ...(access ? { classification: access.classification } : {}),
           },
         })
       }
@@ -296,6 +366,7 @@ export async function updateLibraryDocumentAction(
   const changes = [
     saved ? "mengganti file" : null,
     existing.isPublished !== isPublished ? (isPublished ? "menerbitkan" : "menjadikan draf") : null,
+    access && existing.classification !== access.classification ? `klasifikasi ${LIBRARY_CLASSIFICATION_LABEL[access.classification]}` : null,
   ].filter(Boolean)
   await logActivity({
     userId: Number(user.id),
@@ -305,8 +376,8 @@ export async function updateLibraryDocumentAction(
     description: `${user.username} memperbarui dokumen Perpustakaan "${meta.data.title}"${parent ? ` Bagian ${existing.partNumber}` : ""}${changes.length ? ` (${changes.join(", ")})` : ""}.`,
   })
 
-  if (!parent && isPublished && formData.get("notify") === "on") {
-    await notifyEmployees(publicId, meta.data.title, LIBRARY_CATEGORY_LABEL[meta.data.category])
+  if (!parent && access && isPublished && formData.get("notify") === "on") {
+    await notifyEmployees(publicId, meta.data.title, LIBRARY_CATEGORY_LABEL[meta.data.category], access)
   }
 
   revalidateLibrary()
@@ -501,12 +572,30 @@ export async function getLibraryReadersAction(
   const user = await requireLibraryManager()
   if (!user) return { error: "Anda tidak punya akses mengelola Perpustakaan." }
 
-  const doc = await prisma.libraryDocument.findUnique({ where: { publicId }, select: { id: true } })
+  const doc = await prisma.libraryDocument.findUnique({
+    where: { publicId },
+    select: { id: true, partOfId: true, classification: true, access: { select: { departmentId: true, employeeId: true } } },
+  })
   if (!doc) return { error: "Dokumen tidak ditemukan." }
+  // Sasaran pembaca mengikuti klasifikasi dokumen utama.
+  const root = doc.partOfId
+    ? await prisma.libraryDocument.findUnique({
+        where: { id: doc.partOfId },
+        select: { classification: true, access: { select: { departmentId: true, employeeId: true } } },
+      })
+    : doc
+  const audience = root
+    ? libraryAudienceWhere(
+        root.classification,
+        root.access.map((a) => a.departmentId).filter((id): id is number => id !== null),
+        root.access.map((a) => a.employeeId).filter((id): id is number => id !== null)
+      )
+    : null
+  if (!audience) return { readers: [] }
 
   const [employees, reads] = await Promise.all([
     prisma.employee.findMany({
-      where: { isActive: true, isDeleted: false },
+      where: audience,
       select: { id: true, fullName: true, employeeNumber: true, department: { select: { name: true } } },
       orderBy: { fullName: "asc" },
     }),

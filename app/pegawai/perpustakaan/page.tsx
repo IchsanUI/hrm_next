@@ -3,6 +3,7 @@ import { BookOpen } from "lucide-react"
 
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { getLibraryViewer, libraryVisibleWhere } from "@/lib/library-access"
 import { Breadcrumb } from "@/components/breadcrumb"
 import { LibraryBrowser, type LibraryBrowserItem } from "@/components/library-browser"
 
@@ -15,8 +16,9 @@ export default async function PerpustakaanPage() {
 
   // Satu kartu per dokumen utama; bagian lanjutan (Bagian 2, 3, …) ikut di
   // dalam kartunya.
+  const viewer = await getLibraryViewer(session.user)
   const docs = await prisma.libraryDocument.findMany({
-    where: { isPublished: true, partOfId: null },
+    where: { isPublished: true, partOfId: null, ...libraryVisibleWhere(viewer) },
     orderBy: [{ updatedAt: "desc" }],
     include: {
       reads: { where: { employeeId }, take: 1 },
@@ -45,6 +47,7 @@ export default async function PerpustakaanPage() {
       title: d.title,
       documentNumber: d.documentNumber,
       category: d.category,
+      classification: d.classification,
       description: d.description,
       effectiveDate: d.effectiveDate ? d.effectiveDate.toISOString().slice(0, 10) : null,
       sizeBytes: d.sizeBytes + d.parts.reduce((s, p) => s + p.sizeBytes, 0),

@@ -111,11 +111,14 @@ type Row = {
  */
 export async function searchLibraryContent(
   raw: string,
-  options: { includeDrafts?: boolean; documentIds?: number[] } = {}
+  options: { includeDrafts?: boolean; documentIds?: number[]; rootIds?: number[] } = {}
 ): Promise<{ hits: LibrarySearchHit[]; terms: string[]; pagesByDocument: Map<number, number[]> }> {
   const parsed = parseSearchQuery(raw)
   const empty = { hits: [], terms: parsed.terms, pagesByDocument: new Map<number, number[]>() }
   if (!parsed.boolean && parsed.likeText.length < 2) return empty
+  // rootIds = dokumen utama yang boleh dibaca pencari (klasifikasi). Kosong = tidak ada hasil.
+  if (options.rootIds && options.rootIds.length === 0) return empty
+  const onlyRoots = options.rootIds ? Prisma.sql`AND COALESCE(d.partOfId, d.id) IN (${Prisma.join(options.rootIds)})` : Prisma.empty
 
   const published = options.includeDrafts ? Prisma.empty : Prisma.sql`AND d.isPublished = 1`
   const onlyDocs = options.documentIds?.length ? Prisma.sql`AND p.documentId IN (${Prisma.join(options.documentIds)})` : Prisma.empty
@@ -130,7 +133,7 @@ export async function searchLibraryContent(
         FROM library_document_pages p
         JOIN library_documents d ON d.id = p.documentId
         LEFT JOIN library_documents parent ON parent.id = d.partOfId
-        WHERE MATCH(p.text) AGAINST (${parsed.boolean} IN BOOLEAN MODE) ${published} ${onlyDocs}
+        WHERE MATCH(p.text) AGAINST (${parsed.boolean} IN BOOLEAN MODE) ${published} ${onlyDocs} ${onlyRoots}
         ORDER BY score DESC
         LIMIT ${MAX_ROWS}`
     : await prisma.$queryRaw<Row[]>`
@@ -139,7 +142,7 @@ export async function searchLibraryContent(
         FROM library_document_pages p
         JOIN library_documents d ON d.id = p.documentId
         LEFT JOIN library_documents parent ON parent.id = d.partOfId
-        WHERE p.text REGEXP ${wordRegex} ${published} ${onlyDocs}
+        WHERE p.text REGEXP ${wordRegex} ${published} ${onlyDocs} ${onlyRoots}
         LIMIT ${MAX_ROWS}`
 
   const pagesByDocument = new Map<number, number[]>()
@@ -171,4 +174,32 @@ export async function searchLibraryContent(
     })
 
   return { hits, terms: parsed.terms, pagesByDocument }
+}
+
+type PageRow = { pageNumber: number; text: string }
+
+/**
+ * Cari di SATU dokumen (pembaca): setiap halaman yang cocok + cuplikannya,
+ * urut nomor halaman. Pemanggil wajib sudah memeriksa hak baca dokumen.
+ */
+export async function searchDocumentPages(
+  documentId: number,
+  raw: string
+): Promise<{ terms: string[]; pages: { page: number; segments: LibrarySnippetSegment[] }[] }> {
+  const parsed = parseSearchQuery(raw)
+  if (!parsed.boolean && parsed.likeText.length < 2) return { terms: parsed.terms, pages: [] }
+  const wordRegex = `(^|[^[:alnum:]])${escapeRegExp(parsed.likeText)}([^[:alnum:]]|$)`
+  const rows = parsed.boolean
+    ? await prisma.$queryRaw<PageRow[]>`
+        SELECT pageNumber, text FROM library_document_pages
+        WHERE documentId = ${documentId} AND MATCH(text) AGAINST (${parsed.boolean} IN BOOLEAN MODE)
+        ORDER BY pageNumber ASC LIMIT 300`
+    : await prisma.$queryRaw<PageRow[]>`
+        SELECT pageNumber, text FROM library_document_pages
+        WHERE documentId = ${documentId} AND text REGEXP ${wordRegex}
+        ORDER BY pageNumber ASC LIMIT 300`
+  return {
+    terms: parsed.terms,
+    pages: rows.map((row) => ({ page: Number(row.pageNumber), segments: buildSnippet(row.text, parsed.terms, 140) })),
+  }
 }

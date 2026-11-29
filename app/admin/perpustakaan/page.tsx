@@ -18,26 +18,52 @@ export default async function KelolaPerpustakaanPage() {
     redirect("/admin/dashboard")
   }
 
-  const [docs, activeEmployeeCount, settings, ocrDone] = await Promise.all([
+  const [docs, activeEmployees, departments, settings, ocrDone] = await Promise.all([
     prisma.libraryDocument.findMany({
       orderBy: [{ updatedAt: "desc" }],
       include: {
         partOf: { select: { publicId: true } },
+        access: { select: { departmentId: true, employeeId: true } },
         _count: { select: { reads: { where: { employee: { isActive: true, isDeleted: false } } }, parts: true } },
       },
     }),
-    prisma.employee.count({ where: { isActive: true, isDeleted: false } }),
+    prisma.employee.findMany({
+      where: { isActive: true, isDeleted: false },
+      select: { id: true, fullName: true, employeeNumber: true, departmentId: true, department: { select: { name: true } } },
+      orderBy: { fullName: "asc" },
+    }),
+    prisma.department.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     getLibrarySettings(),
     // Progres OCR per dokumen (halaman scan yang sudah dibaca).
     prisma.libraryDocumentPage.groupBy({ by: ["documentId"], where: { source: "OCR" }, _count: { _all: true } }),
   ])
   const ocrDoneByDoc = new Map(ocrDone.map((g) => [g.documentId, g._count._all]))
+  const activeEmployeeCount = activeEmployees.length
+
+  // Klasifikasi & akses melekat pada dokumen utama; bagian lanjutan ikut.
+  const docById = new Map(docs.map((d) => [d.id, d]))
+  const rootOf = (d: (typeof docs)[number]) => (d.partOfId ? (docById.get(d.partOfId) ?? d) : d)
+  const idsOf = (d: (typeof docs)[number], key: "departmentId" | "employeeId") =>
+    d.access.map((a) => a[key]).filter((id): id is number => id !== null)
+  // Jumlah pegawai yang menjadi sasaran pembaca dokumen ini.
+  function audienceCount(d: (typeof docs)[number]) {
+    const root = rootOf(d)
+    if (root.classification === "UMUM") return activeEmployeeCount
+    if (root.classification === "RAHASIA") return 0
+    const departmentIds = new Set(idsOf(root, "departmentId"))
+    const employeeIds = new Set(idsOf(root, "employeeId"))
+    return activeEmployees.filter((e) => departmentIds.has(e.departmentId) || employeeIds.has(e.id)).length
+  }
 
   const rows: LibraryAdminRow[] = docs.map((d) => ({
     publicId: d.publicId,
     title: d.title,
     documentNumber: d.documentNumber,
     category: d.category,
+    classification: rootOf(d).classification,
+    accessDepartmentIds: idsOf(rootOf(d), "departmentId"),
+    accessEmployeeIds: idsOf(rootOf(d), "employeeId"),
+    audienceCount: audienceCount(d),
     description: d.description,
     effectiveDate: d.effectiveDate ? d.effectiveDate.toISOString().slice(0, 10) : null,
     originalName: d.originalName,
@@ -67,7 +93,7 @@ export default async function KelolaPerpustakaanPage() {
   ].filter(Boolean) as string[]
 
   const published = rows.filter((r) => r.isPublished)
-  const fullyRead = published.filter((r) => activeEmployeeCount > 0 && r.readerCount >= activeEmployeeCount)
+  const fullyRead = published.filter((r) => r.audienceCount > 0 && r.readerCount >= r.audienceCount)
   const stats = [
     { label: "Total Dokumen", value: rows.length, hint: `${rows.length - published.length} draf` },
     { label: "Diterbitkan", value: published.length, hint: "Terlihat oleh pegawai" },
@@ -105,7 +131,13 @@ export default async function KelolaPerpustakaanPage() {
 
       <LibraryManager
         rows={rows}
-        activeEmployeeCount={activeEmployeeCount}
+        departments={departments}
+        employees={activeEmployees.map((e) => ({
+          id: e.id,
+          name: e.fullName,
+          employeeNumber: e.employeeNumber,
+          departmentName: e.department?.name ?? "",
+        }))}
         textSummary={textSummary}
         settings={settings}
         ocrEngineAvailable={isOcrEngineAvailable()}

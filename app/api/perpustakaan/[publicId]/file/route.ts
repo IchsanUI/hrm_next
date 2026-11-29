@@ -6,6 +6,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { resolveLibraryFile } from "@/lib/library-storage"
+import { canReadLibraryDocument, getLibraryViewer } from "@/lib/library-access"
 
 // Satu kali "baca" dihitung paling sering tiap 30 menit per pegawai, supaya
 // muat-ulang viewer tidak menggelembungkan angka.
@@ -30,6 +31,11 @@ export async function GET(
   // Draf hanya terlihat oleh pengelola — pegawai lain dapat 404 yang sama
   // dengan dokumen yang tidak ada.
   if (!doc || (!doc.isPublished && !isManager)) {
+    return NextResponse.json({ error: "Dokumen tidak ditemukan." }, { status: 404 })
+  }
+
+  // Klasifikasi: dokumen Terbatas/Rahasia dijawab 404 yang sama.
+  if (!isManager && !(await canReadLibraryDocument(await getLibraryViewer(user), doc))) {
     return NextResponse.json({ error: "Dokumen tidak ditemukan." }, { status: 404 })
   }
 

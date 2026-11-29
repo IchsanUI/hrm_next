@@ -441,8 +441,9 @@ model Department {
   createdAt      DateTime @default(now())
   createdBy      String?
 
-  headEmployee Employee?  @relation("DepartmentHead", fields: [headEmployeeId], references: [id])
-  employees    Employee[] @relation("DepartmentEmployees")
+  headEmployee  Employee?               @relation("DepartmentHead", fields: [headEmployeeId], references: [id])
+  employees     Employee[]              @relation("DepartmentEmployees")
+  libraryAccess LibraryDocumentAccess[] @relation("DepartmentLibraryAccess")
 
   @@map("departments")
 }
@@ -647,6 +648,7 @@ model Employee {
   lateArrivalRequests              LateArrivalRequest[]              @relation("EmployeeLateArrivalRequests")
   issueReports                     IssueReport[]                     @relation("EmployeeIssueReports")
   libraryReads                     LibraryDocumentRead[]             @relation("EmployeeLibraryReads")
+  libraryAccess                    LibraryDocumentAccess[]           @relation("EmployeeLibraryAccess")
   certifications                   EmployeeCertification[]           @relation("EmployeeCertifications")
   healthClaims                     HealthClaim[]                     @relation("EmployeeHealthClaims")
   healthClaimStaffRoles            HealthClaimStaff[]                @relation("EmployeeHealthClaimStaff")
@@ -2624,6 +2626,15 @@ model DataArchive {
 // Perpustakaan — dokumen PDF bacaan pegawai (POJK/SEOJK, Peraturan
 // Perusahaan, SOP, Surat Edaran). File disimpan di storage/perpustakaan (di
 // luar public/), hanya tersaji lewat route yang wajib login.
+// Klasifikasi akses dokumen Perpustakaan.
+// UMUM: semua pegawai. TERBATAS: hanya pegawai/bagian yang ditunjuk
+// (LibraryDocumentAccess). RAHASIA: hanya pengelola Perpustakaan.
+enum LibraryClassification {
+  UMUM
+  TERBATAS
+  RAHASIA
+}
+
 enum LibraryCategory {
   OJK
   PERATURAN_PERUSAHAAN
@@ -2633,23 +2644,24 @@ enum LibraryCategory {
 }
 
 model LibraryDocument {
-  id             Int             @id @default(autoincrement())
-  publicId       String          @unique @default(cuid())
+  id             Int                   @id @default(autoincrement())
+  publicId       String                @unique @default(cuid())
   // Judul resmi peraturan OJK bisa sangat panjang — VARCHAR(191) bawaan tidak cukup.
-  title          String          @db.VarChar(500)
+  title          String                @db.VarChar(500)
   documentNumber String? // mis. "POJK 9/POJK.03/2024" atau "SK Direksi 012/2025"
   category       LibraryCategory
-  description    String?         @db.Text
-  effectiveDate  DateTime?       @db.Date
+  classification LibraryClassification @default(UMUM)
+  description    String?               @db.Text
+  effectiveDate  DateTime?             @db.Date
   // Nama file asli (untuk unduhan) & nama file tersimpan (acak, relatif ke storage/perpustakaan)
   originalName   String
-  storedName     String          @unique
+  storedName     String                @unique
   sizeBytes      Int
   pageCount      Int?
-  isPublished    Boolean         @default(true)
+  isPublished    Boolean               @default(true)
   uploadedBy     String // snapshot username pengunggah
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
 
   // Pencarian isi (docs/prd-ocr-perpustakaan.md). Teks per halaman ada di
   // LibraryDocumentPage. Dokumen lama mulai MENUNGGU lalu dibaca otomatis
@@ -2667,13 +2679,34 @@ model LibraryDocument {
   partOf     LibraryDocument?  @relation("LibraryDocumentParts", fields: [partOfId], references: [id], onDelete: Cascade)
   parts      LibraryDocument[] @relation("LibraryDocumentParts")
 
-  reads LibraryDocumentRead[]
-  pages LibraryDocumentPage[]
+  reads  LibraryDocumentRead[]
+  pages  LibraryDocumentPage[]
+  access LibraryDocumentAccess[]
 
   @@unique([partOfId, partNumber])
   @@index([category, isPublished])
+  @@index([classification])
   @@index([textStatus])
   @@map("library_documents")
+}
+
+// Siapa yang boleh membaca dokumen TERBATAS: satu baris = satu bagian
+// (departmentId) ATAU satu pegawai (employeeId). Hanya melekat pada dokumen
+// utama; bagian lanjutan (Bagian 2, 3, …) mengikuti dokumen utamanya.
+model LibraryDocumentAccess {
+  id           Int  @id @default(autoincrement())
+  documentId   Int
+  departmentId Int?
+  employeeId   Int?
+
+  document   LibraryDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  department Department?     @relation("DepartmentLibraryAccess", fields: [departmentId], references: [id], onDelete: Cascade)
+  employee   Employee?       @relation("EmployeeLibraryAccess", fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+  @@index([departmentId])
+  @@index([employeeId])
+  @@map("library_document_access")
 }
 
 enum LibraryTextStatus {
@@ -3306,30 +3339,30 @@ enum DocumentSealStatus {
 }
 
 model DocumentSeal {
-  id              Int                @id @default(autoincrement())
-  publicId        String             @unique @db.VarChar(32)
+  id             Int                @id @default(autoincrement())
+  publicId       String             @unique @db.VarChar(32)
   // Jenis & id dokumen sumber di HRIS, mis. "PAYSLIP" + "123".
-  sourceType      String             @db.VarChar(50)
-  sourceId        String             @db.VarChar(64)
-  documentNumber  String             @db.VarChar(100)
-  title           String             @db.VarChar(255)
-  kind            DocumentSealKind
+  sourceType     String             @db.VarChar(50)
+  sourceId       String             @db.VarChar(64)
+  documentNumber String             @db.VarChar(100)
+  title          String             @db.VarChar(255)
+  kind           DocumentSealKind
   // Siapa yang membubuhkan: NIP pejabat untuk SIGNATURE, kode stempel untuk STAMP.
-  signerRef       String             @db.VarChar(100)
-  signerName      String?            @db.VarChar(150)
+  signerRef      String             @db.VarChar(100)
+  signerName     String?            @db.VarChar(150)
   // SHA-256 isi penting dokumen. Isi berubah => digest berubah => segel baru.
-  contentDigest   String             @db.Char(64)
-  status          DocumentSealStatus @default(PENDING)
-  externalId      String?            @unique @db.VarChar(100)
-  verifyUrl       String?            @db.VarChar(500)
-  qrPayload       String?            @db.Text
-  errorMessage    String?            @db.VarChar(500)
-  requestedById   Int?
-  issuedAt        DateTime?
-  revokedAt       DateTime?
-  revokeReason    String?            @db.VarChar(500)
-  createdAt       DateTime           @default(now())
-  updatedAt       DateTime           @updatedAt
+  contentDigest  String             @db.Char(64)
+  status         DocumentSealStatus @default(PENDING)
+  externalId     String?            @unique @db.VarChar(100)
+  verifyUrl      String?            @db.VarChar(500)
+  qrPayload      String?            @db.Text
+  errorMessage   String?            @db.VarChar(500)
+  requestedById  Int?
+  issuedAt       DateTime?
+  revokedAt      DateTime?
+  revokeReason   String?            @db.VarChar(500)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
 
   @@unique([sourceType, sourceId, kind, signerRef, contentDigest])
   @@index([sourceType, sourceId])

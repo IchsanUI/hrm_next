@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import type { LibraryCategory } from "@prisma/client"
-import { BookOpen, CheckCircle2, FileText, Loader2, Search } from "lucide-react"
+import { BookOpen, CheckCircle2, FileText, Loader2, Lock, Search } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABEL, formatFileSize } from "@/lib/library-labels"
+import { LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABEL, formatFileSize, type LibraryClassificationValue } from "@/lib/library-labels"
 import type { LibrarySearchHit, LibrarySearchMatch } from "@/lib/library-text-labels"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
@@ -17,6 +17,7 @@ export type LibraryBrowserItem = {
   title: string
   documentNumber: string | null
   category: LibraryCategory
+  classification: LibraryClassificationValue
   description: string | null
   effectiveDate: string | null // yyyy-mm-dd
   sizeBytes: number
@@ -237,6 +238,12 @@ function LibraryCard({ item, hit, query }: { item: LibraryBrowserItem; hit: Libr
           <p className="text-xs font-medium text-muted-foreground">
             {LIBRARY_CATEGORY_LABEL[item.category]}
             {hasParts ? ` · ${item.parts.length + 1} bagian` : ""}
+            {item.classification !== "UMUM" ? (
+              <span className="ml-1.5 inline-flex items-center gap-0.5 rounded bg-amber-100 px-1.5 py-px text-[10px] font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+                <Lock className="size-2.5" />
+                {item.classification === "TERBATAS" ? "Terbatas" : "Rahasia"}
+              </span>
+            ) : null}
           </p>
           <p className="line-clamp-2 break-words text-sm font-semibold group-hover:text-primary">{item.title}</p>
           {item.documentNumber ? <p className="truncate text-xs text-muted-foreground">{item.documentNumber}</p> : null}
