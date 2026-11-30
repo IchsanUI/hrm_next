@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma"
-import { dateKey } from "@/lib/attendance/day-summary"
+import { dateKey, minutesOfDay } from "@/lib/attendance/day-summary"
 import { getIzinTypeSettings } from "@/lib/izin-type-settings"
 import { LEAVE_TYPES } from "@/lib/leave-types"
 
@@ -31,6 +31,20 @@ export type AttendanceAllowanceResult = {
     uncoveredByType: LeaveTypeDayCount[]
     coveredByType: LeaveTypeDayCount[]
   }
+}
+
+const NOON_MINUTES = 12 * 60
+
+// Apakah izin Pulang Cepat dihitung "pulang sebelum jam 12" (sehingga hari itu
+// dianggap tidak masuk untuk Tunjangan Kehadiran)? Memakai JAM TAP SEBENARNYA
+// bila ada minimal DUA tap hari itu (tap masuk + tap terakhir): tap terakhir
+// sebelum 12:00 = pulang sebelum tengah hari. Jam rencana di pengajuan tidak
+// bisa dipakai menghindar (mis. mengajukan 14:00 padahal sebenarnya pulang
+// 10:00). Bila tap kurang dari dua (belum tap pulang / tidak ada data
+// absensi), jam rencana di pengajuan dipakai sebagai cadangan.
+export function isEarlyLeaveBeforeNoon(plannedLeaveTime: string, tapMinutesOfDay: number[]): boolean {
+  if (tapMinutesOfDay.length >= 2) return Math.max(...tapMinutesOfDay) < NOON_MINUTES
+  return plannedLeaveTime < "12:00"
 }
 
 function dateKeyUTC(date: Date) {
@@ -78,9 +92,10 @@ function leaveTypeLabel(leaveType: string): string {
 //   Izin (IzinTypeSetting.reducesAttendanceAllowance) — BUKAN hardcode lagi.
 //   Kalau admin belum pernah atur, dipakai default per-jenis yang meniru
 //   perilaku lama (lihat defaultSetting() di lib/izin-type-settings.ts).
-// - Izin Pulang Cepat cuma dihitung "menutupi hari itu" kalau direncanakan
-//   sebelum jam 12 siang (aturan waktu ini TETAP hardcode, cuma APAKAH ikut
-//   mengurangi yang configurable).
+// - Izin Pulang Cepat cuma dihitung "menutupi hari itu" kalau pegawai pulang
+//   sebelum jam 12 siang — berdasarkan jam tap sebenarnya (bila ada >=2 tap
+//   hari itu), cadangannya jam rencana di pengajuan (aturan waktu ini TETAP
+//   hardcode, cuma APAKAH ikut mengurangi yang configurable).
 // - PENTING: Tunjangan Kehadiran (Pendapatan) SELALU dibayar penuh
 //   STANDARD_WORK_DAYS hari — TIDAK dikurangi lagi di sini walau ada
 //   Mangkir/izin yang mengurangi. Potongannya (uncoveredDays × rate)
@@ -100,12 +115,20 @@ export async function computeAttendanceAllowanceDays(
   const workDays = (workShift?.workDays ?? "1,2,3,4,5").split(",").map((d) => Number(d))
 
   const presentDates = new Set<string>()
+  // Jam tap (menit dalam sehari) per tanggal — dasar aturan Pulang Cepat < 12:00.
+  const tapMinutesByDate = new Map<string, number[]>()
   if (pinAttendance) {
     const logs = await prisma.attendanceLog.findMany({
       where: { userPin: pinAttendance, logTime: { gte: attendanceRangeStart, lte: attendanceRangeEnd } },
       select: { logTime: true },
     })
-    for (const log of logs) presentDates.add(dateKey(log.logTime))
+    for (const log of logs) {
+      const key = dateKey(log.logTime)
+      presentDates.add(key)
+      const taps = tapMinutesByDate.get(key) ?? []
+      taps.push(minutesOfDay(log.logTime))
+      tapMinutesByDate.set(key, taps)
+    }
   }
 
   const approvedRangeWhere = {
@@ -179,10 +202,12 @@ export async function computeAttendanceAllowanceDays(
   // Pulang cepat sebelum jam 12 siang — tanggalnya diambil dari createdAt
   // (pengajuan real-time hari yang sama, tidak ada field tanggal terpisah
   // di EarlyLeaveRequest). >=12:00 tidak dianggap "menutupi hari itu" sama
-  // sekali (bukan bagian dari model ini).
+  // sekali (bukan bagian dari model ini). Penentu "sebelum 12:00" = jam tap
+  // sebenarnya bila ada (lihat isEarlyLeaveBeforeNoon), bukan jam rencana.
   const earlyLeaveDates = new Set<string>()
   for (const r of earlyLeaveRequests) {
-    if (r.plannedLeaveTime < "12:00") earlyLeaveDates.add(dateKey(r.createdAt))
+    const key = dateKey(r.createdAt)
+    if (isEarlyLeaveBeforeNoon(r.plannedLeaveTime, tapMinutesByDate.get(key) ?? [])) earlyLeaveDates.add(key)
   }
 
   const holidayDates = new Set(holidays.map((h) => dateKeyUTC(h.date)))

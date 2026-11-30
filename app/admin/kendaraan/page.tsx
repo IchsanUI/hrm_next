@@ -85,7 +85,6 @@ async function VehiclesTab() {
         workLocationName: v.workLocation.name,
         status: v.status,
         notes: v.notes,
-        lastOdometerKm: v.lastOdometerKm,
         bookingCount: v._count.bookings,
       }))}
     />

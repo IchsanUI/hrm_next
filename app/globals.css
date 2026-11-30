@@ -4,30 +4,30 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Tema "Move Green": Tailwind blue/indigo -> hijau, sky -> ice (lihat palet di bawah). */
+/* Tema WhatsApp: Tailwind blue/indigo -> hijau WhatsApp, sky -> ice (aksen "info"). */
 @theme {
-  --color-blue-50: #f1f8f2;
-  --color-blue-100: #e1f1e4;
-  --color-blue-200: #cff1d2;
-  --color-blue-300: #a6ddb0;
-  --color-blue-400: #6fc584;
-  --color-blue-500: #3fa862;
-  --color-blue-600: #2a8650;
-  --color-blue-700: #1f6b41;
-  --color-blue-800: #165331;
-  --color-blue-900: #11442b;
-  --color-blue-950: #0f3b27;
-  --color-indigo-50: #f1f8f2;
-  --color-indigo-100: #e1f1e4;
-  --color-indigo-200: #cff1d2;
-  --color-indigo-300: #a6ddb0;
-  --color-indigo-400: #6fc584;
-  --color-indigo-500: #3fa862;
-  --color-indigo-600: #2a8650;
-  --color-indigo-700: #1f6b41;
-  --color-indigo-800: #165331;
-  --color-indigo-900: #11442b;
-  --color-indigo-950: #0f3b27;
+  --color-blue-50: #f0fcf3;
+  --color-blue-100: #d9fdd3;
+  --color-blue-200: #b4f0c0;
+  --color-blue-300: #7fe2a0;
+  --color-blue-400: #3fd17c;
+  --color-blue-500: #25d366;
+  --color-blue-600: #00a884;
+  --color-blue-700: #008069;
+  --color-blue-800: #036352;
+  --color-blue-900: #0b4a40;
+  --color-blue-950: #0b2f2b;
+  --color-indigo-50: #f0fcf3;
+  --color-indigo-100: #d9fdd3;
+  --color-indigo-200: #b4f0c0;
+  --color-indigo-300: #7fe2a0;
+  --color-indigo-400: #3fd17c;
+  --color-indigo-500: #25d366;
+  --color-indigo-600: #00a884;
+  --color-indigo-700: #008069;
+  --color-indigo-800: #036352;
+  --color-indigo-900: #0b4a40;
+  --color-indigo-950: #0b2f2b;
   --color-sky-50: #eefbfa;
   --color-sky-100: #ddf7f5;
   --color-sky-200: #bff2f0;
@@ -90,82 +90,82 @@
 
 :root {
   color-scheme: light;
-  --background: #f7f9f7; /* Soft White */
-  --foreground: #10271d;
+  --background: #f0f2f5;
+  --foreground: #111b21;
   --card: #ffffff;
-  --card-foreground: #10271d;
+  --card-foreground: #111b21;
   --popover: #ffffff;
-  --popover-foreground: #10271d;
-  --primary: #0f3b27; /* Move Green */
-  --primary-foreground: #f7f9f7;
-  --secondary: #e8f1ea;
-  --secondary-foreground: #0f3b27;
-  --muted: #edf3ee;
-  --muted-foreground: #55705f;
-  --accent: #cff1d2; /* Mint */
-  --accent-foreground: #0f3b27;
+  --popover-foreground: #111b21;
+  --primary: #008069; /* hijau WhatsApp */
+  --primary-foreground: #ffffff;
+  --secondary: #e9edef;
+  --secondary-foreground: #111b21;
+  --muted: #eef1f3;
+  --muted-foreground: #667781;
+  --accent: #d9fdd3; /* mint gelembung keluar WhatsApp */
+  --accent-foreground: #111b21;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #d9e6dc;
-  --input: #d9e6dc;
-  --ring: #3fa862;
+  --border: #dfe3e6;
+  --input: #d1d7db;
+  --ring: #00a884;
   /* Palet kategorikal — urutan tetap, divalidasi (CVD, pita kecerahan,
-     kontras) terhadap permukaan kartu terang #fcfcfb dan gelap #0f3b27. Jangan
+     kontras) terhadap permukaan kartu terang #ffffff dan gelap #1d1f1f. Jangan
      diacak/di-cycle sendiri. Dipakai lib/dashboard-palette.ts. */
   --chart-1: #1f7a4a; /* green  */
-  --chart-2: #1a9c9c; /* teal   */
-  --chart-3: #a0642a; /* brown  */
-  --chart-4: #2a5fa8; /* blue   */
-  --chart-5: #6e9f00; /* lime   */
-  --chart-6: #6b4fc8; /* violet */
-  --chart-7: #d6457a; /* pink   */
-  --chart-8: #ff7036; /* orange */
+  --chart-2: #ff7036; /* orange */
+  --chart-3: #2a5fa8; /* blue   */
+  --chart-4: #6e9f00; /* lime   */
+  --chart-5: #d6457a; /* pink   */
+  --chart-6: #a0642a; /* brown  */
+  --chart-7: #6b4fc8; /* violet */
+  --chart-8: #1a9c9c; /* teal   */
   --radius: 0.625rem;
-  --sidebar: #0f3b27;
-  --sidebar-foreground: #f7f9f7;
-  --sidebar-primary: #92ff5f; /* Signal Lime */
-  --sidebar-primary-foreground: #0f3b27;
-  --sidebar-accent: #1b5a3c;
-  --sidebar-accent-foreground: #f7f9f7;
-  --sidebar-border: rgb(255 255 255 / 12%);
-  --sidebar-ring: #92ff5f;
+  --sidebar: #111b21;
+  --sidebar-foreground: #e9edef;
+  --sidebar-primary: #25d366;
+  --sidebar-primary-foreground: #0b141a;
+  --sidebar-accent: #202c33;
+  --sidebar-accent-foreground: #e9edef;
+  --sidebar-border: rgb(255 255 255 / 10%);
+  --sidebar-ring: #25d366;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #0a2217;
-  --foreground: #f7f9f7;
-  --card: #0f3b27; /* Move Green */
-  --card-foreground: #f7f9f7;
-  --popover: #0f3b27;
-  --popover-foreground: #f7f9f7;
-  --primary: #92ff5f; /* Signal Lime */
-  --primary-foreground: #0f3b27;
-  --secondary: #164a33;
-  --secondary-foreground: #f7f9f7;
-  --muted: #12392a;
-  --muted-foreground: #9db8a8;
-  --accent: #1b5a3c;
-  --accent-foreground: #f7f9f7;
+  --background: #161717;
+  --foreground: #e9edef;
+  --card: #1d1f1f;
+  --card-foreground: #e9edef;
+  --popover: #1d1f1f;
+  --popover-foreground: #e9edef;
+  --primary: #21c063; /* hijau WhatsApp */
+  --primary-foreground: #0b141a;
+  --secondary: #2a2f32;
+  --secondary-foreground: #e9edef;
+  --muted: #232626;
+  --muted-foreground: #8696a0;
+  --accent: #103529;
+  --accent-foreground: #e9edef;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: rgb(255 255 255 / 12%);
-  --input: rgb(255 255 255 / 15%);
-  --ring: rgb(146 255 95 / 60%);
+  --border: rgb(255 255 255 / 10%);
+  --input: rgb(255 255 255 / 14%);
+  --ring: rgb(33 192 99 / 60%);
   --chart-1: #2fae68; /* green  */
-  --chart-2: #1fa8a8; /* teal   */
-  --chart-3: #b87c3a; /* brown  */
-  --chart-4: #4a86d8; /* blue   */
-  --chart-5: #6ba300; /* lime   */
-  --chart-6: #8672e0; /* violet */
-  --chart-7: #e0538a; /* pink   */
-  --chart-8: #e4682a; /* orange */
-  --sidebar: #071a11;
-  --sidebar-foreground: #f7f9f7;
-  --sidebar-primary: #92ff5f;
-  --sidebar-primary-foreground: #0f3b27;
-  --sidebar-accent: #12392a;
-  --sidebar-accent-foreground: #f7f9f7;
+  --chart-2: #e4682a; /* orange */
+  --chart-3: #4a86d8; /* blue   */
+  --chart-4: #6ba300; /* lime   */
+  --chart-5: #e0538a; /* pink   */
+  --chart-6: #b87c3a; /* brown  */
+  --chart-7: #8672e0; /* violet */
+  --chart-8: #1fa8a8; /* teal   */
+  --sidebar: #101313;
+  --sidebar-foreground: #e9edef;
+  --sidebar-primary: #21c063;
+  --sidebar-primary-foreground: #0b141a;
+  --sidebar-accent: #232626;
+  --sidebar-accent-foreground: #e9edef;
   --sidebar-border: rgb(255 255 255 / 10%);
-  --sidebar-ring: #92ff5f;
+  --sidebar-ring: #21c063;
 }
 
 @layer base {

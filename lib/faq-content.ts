@@ -770,11 +770,11 @@ export const FAQ_TOPICS: FaqTopic[] = [
           {
             steps: [
               "Buka tab **Serah-Terima Hari Ini**.",
-              "Saat pemohon mengambil kunci, klik **Serahkan Kunci** dan isi **KM awal** sesuai odometer. Kolom terisi otomatis dari KM terakhir mobil; periksa dan sesuaikan.",
-              "Saat mobil kembali, klik **Terima Kembali**, isi **KM akhir**, dan catat kondisi mobil (bensin, kerusakan, kebersihan).",
+              "Saat pemohon mengambil kunci, klik **Serahkan Kunci** lalu **Catat Keberangkatan**. Waktu keberangkatan tercatat otomatis.",
+              "Saat mobil kembali, klik **Terima Kembali** dan catat kondisi mobil (bensin, kerusakan, kebersihan) bila perlu.",
             ],
           },
-          "KM akhir tidak boleh lebih kecil dari KM awal, dan menjadi KM terakhir mobil untuk pemakaian berikutnya. Mobil yang belum kembali melewati jadwal ditandai **Terlambat kembali**.",
+          "Odometer (KM) tidak dicatat. Mobil yang belum kembali melewati jadwal ditandai **Terlambat kembali**.",
         ],
       },
       {

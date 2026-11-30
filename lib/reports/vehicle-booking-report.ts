@@ -7,12 +7,12 @@ import { BOOKING_STATUS_LABEL } from "@/lib/vehicle-booking-labels"
 
 // Rekap Kendaraan Dinas per bulan (berdasarkan waktu mulai booking):
 // 1. Rincian Booking — satu baris per booking, semua status.
-// 2. Rekap per Mobil — pemakaian (selesai), jam, dan jarak tempuh.
-// 3. Rekap per Pemohon — jumlah booking per status & jarak tempuh.
+// 2. Rekap per Mobil — pemakaian (selesai) dan jam pakai.
+// 3. Rekap per Pemohon — jumlah booking per status.
 // Tanggal ditulis sebagai teks WIB (bukan Date Excel) agar tidak bergeser zona waktu.
 
 const COMPANY_TITLE = "PERUMDA BPR BANK GRESIK"
-const HEADER_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F3B27" } }
+const HEADER_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF075E54" } }
 const TOTAL_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE5E7EB" } }
 const THIN_BORDER: Partial<ExcelJS.Borders> = {
   top: { style: "thin" },
@@ -111,9 +111,6 @@ export async function buildVehicleBookingReportWorkbook(range: MonthRange): Prom
   const subtitle = `Periode ${range.label} (berdasarkan waktu mulai booking) · dicetak ${fmtDateTime(new Date())} WIB`
 
   // ── Sheet 1: rincian
-  const distanceOf = (b: (typeof bookings)[number]) =>
-    b.status === "SELESAI" && b.startKm !== null && b.endKm !== null ? b.endKm - b.startKm : null
-
   const detailRows = bookings.map((b, i) => ({
     no: i + 1,
     bookingNumber: b.bookingNumber,
@@ -142,10 +139,7 @@ export async function buildVehicleBookingReportWorkbook(range: MonthRange): Prom
           ? `Dibatalkan${b.cancelReason ? `: ${b.cancelReason}` : " oleh pemohon"}`
           : (b.handlerNote ?? ""),
     departedAt: fmtDateTime(b.departedAt),
-    startKm: b.startKm ?? "",
     returnedAt: fmtDateTime(b.returnedAt),
-    endKm: b.endKm ?? "",
-    distance: distanceOf(b) ?? "",
     returnNote: b.returnNote ?? "",
   }))
 
@@ -176,17 +170,14 @@ export async function buildVehicleBookingReportWorkbook(range: MonthRange): Prom
       { header: "Waktu Proses", key: "handledAt", width: 18 },
       { header: "Catatan / Alasan", key: "note", width: 28 },
       { header: "Berangkat", key: "departedAt", width: 18 },
-      { header: "KM Awal", key: "startKm", width: 10, numFmt: "#,##0" },
       { header: "Kembali", key: "returnedAt", width: 18 },
-      { header: "KM Akhir", key: "endKm", width: 10, numFmt: "#,##0" },
-      { header: "Jarak (km)", key: "distance", width: 10, numFmt: "#,##0" },
       { header: "Kondisi Kembali", key: "returnNote", width: 28 },
     ],
     detailRows
   )
 
   // ── Sheet 2: per mobil
-  type VehicleAgg = { vehicle: string; plate: string; location: string; total: number; done: number; cancelled: number; rejected: number; hours: number; distance: number }
+  type VehicleAgg = { vehicle: string; plate: string; location: string; total: number; done: number; cancelled: number; rejected: number; hours: number }
   const byVehicle = new Map<number, VehicleAgg>()
   for (const b of bookings) {
     const agg = byVehicle.get(b.vehicle.id) ?? {
@@ -198,13 +189,11 @@ export async function buildVehicleBookingReportWorkbook(range: MonthRange): Prom
       cancelled: 0,
       rejected: 0,
       hours: 0,
-      distance: 0,
     }
     agg.total++
     if (b.status === "SELESAI") {
       agg.done++
       agg.hours += hoursBetween(b.departedAt ?? b.startAt, b.returnedAt ?? b.endAt)
-      agg.distance += distanceOf(b) ?? 0
     }
     if (b.status === "DIBATALKAN") agg.cancelled++
     if (b.status === "DITOLAK") agg.rejected++
@@ -218,7 +207,7 @@ export async function buildVehicleBookingReportWorkbook(range: MonthRange): Prom
   addTable(
     workbook.addWorksheet("Rekap per Mobil"),
     "REKAP PEMAKAIAN PER MOBIL",
-    subtitle + " · jam & jarak dihitung dari booking berstatus Selesai",
+    subtitle + " · jam dihitung dari booking berstatus Selesai",
     [
       { header: "No", key: "no", width: 5 },
       { header: "Mobil", key: "vehicle", width: 22 },
@@ -229,7 +218,6 @@ export async function buildVehicleBookingReportWorkbook(range: MonthRange): Prom
       { header: "Dibatalkan", key: "cancelled", width: 10 },
       { header: "Ditolak", key: "rejected", width: 9 },
       { header: "Jam Pakai", key: "hours", width: 10, numFmt: "0.0" },
-      { header: "Jarak (km)", key: "distance", width: 11, numFmt: "#,##0" },
     ],
     vehicleRows,
     vehicleRows.length
@@ -240,13 +228,12 @@ export async function buildVehicleBookingReportWorkbook(range: MonthRange): Prom
           cancelled: sum(vehicleRows, "cancelled"),
           rejected: sum(vehicleRows, "rejected"),
           hours: Math.round(sum(vehicleRows, "hours") * 10) / 10,
-          distance: sum(vehicleRows, "distance"),
         }
       : undefined
   )
 
   // ── Sheet 3: per pemohon
-  type RequesterAgg = { name: string; nip: string; department: string; total: number; done: number; cancelled: number; rejected: number; distance: number }
+  type RequesterAgg = { name: string; nip: string; department: string; total: number; done: number; cancelled: number; rejected: number }
   const byRequester = new Map<number, RequesterAgg>()
   for (const b of bookings) {
     const agg = byRequester.get(b.requester.id) ?? {
@@ -257,12 +244,10 @@ export async function buildVehicleBookingReportWorkbook(range: MonthRange): Prom
       done: 0,
       cancelled: 0,
       rejected: 0,
-      distance: 0,
     }
     agg.total++
     if (b.status === "SELESAI") {
       agg.done++
-      agg.distance += distanceOf(b) ?? 0
     }
     if (b.status === "DIBATALKAN") agg.cancelled++
     if (b.status === "DITOLAK") agg.rejected++
@@ -285,7 +270,6 @@ export async function buildVehicleBookingReportWorkbook(range: MonthRange): Prom
       { header: "Selesai", key: "done", width: 9 },
       { header: "Dibatalkan", key: "cancelled", width: 10 },
       { header: "Ditolak", key: "rejected", width: 9 },
-      { header: "Jarak (km)", key: "distance", width: 11, numFmt: "#,##0" },
     ],
     requesterRows,
     requesterRows.length
@@ -295,7 +279,6 @@ export async function buildVehicleBookingReportWorkbook(range: MonthRange): Prom
           done: sum(requesterRows, "done"),
           cancelled: sum(requesterRows, "cancelled"),
           rejected: sum(requesterRows, "rejected"),
-          distance: sum(requesterRows, "distance"),
         }
       : undefined
   )

@@ -43,7 +43,7 @@ export async function DashboardShell({
       <Suspense fallback={null}>
         <NavigationProgress />
       </Suspense>
-      <aside className="sidebar-scroll hidden w-64 shrink-0 flex-col overflow-y-auto border-r border-white/10 bg-blue-950 p-4 md:flex print:hidden">
+      <aside className="sidebar-scroll hidden w-64 shrink-0 flex-col overflow-y-auto border-r border-white/10 bg-sidebar p-4 md:flex print:hidden">
         <div className="mb-6 px-3">
           <SidebarBrand />
         </div>

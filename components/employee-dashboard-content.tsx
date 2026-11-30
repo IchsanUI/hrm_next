@@ -159,7 +159,7 @@ export async function EmployeeDashboardContent() {
       {/* Hero: kartu profil + absensi hari ini (2/3 lebar) dan ringkasan
           statistik bersusun (1/3 lebar); di mobile keduanya ditumpuk. */}
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="relative overflow-hidden border-0 bg-blue-950 py-0 text-white shadow-lg shadow-blue-950/20 lg:col-span-2">
+        <Card className="relative overflow-hidden border-0 bg-sidebar py-0 text-white shadow-lg shadow-black/20 lg:col-span-2">
           <div className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-sky-400/20 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-20 -left-10 size-40 rounded-full bg-sky-400/10 blur-3xl" />
           <CardContent className="relative flex h-full flex-col justify-between gap-5 p-5">
@@ -248,7 +248,7 @@ export async function EmployeeDashboardContent() {
 
         {/* Statistik ringkas — panel navy senada kartu profil di sebelahnya,
             tiga baris bersusun dengan nilai rata kanan. */}
-        <Card className="overflow-hidden border-0 bg-blue-950 py-0 text-white shadow-lg shadow-blue-950/20">
+        <Card className="overflow-hidden border-0 bg-sidebar py-0 text-white shadow-lg shadow-black/20">
           <CardContent className="flex h-full flex-col p-5">
             <p className="mb-1 text-xs font-medium tracking-wide text-white/60 uppercase">
               Ringkasan

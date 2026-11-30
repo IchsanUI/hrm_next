@@ -33,7 +33,7 @@ export function dateKey(date: Date) {
 
 // Menit sejak tengah malam menurut jam DINDING lokal (logTime di-parse
 // tanpa suffix Z, lihat lib/attendance/attendance-note.ts).
-function minutesOfDay(date: Date) {
+export function minutesOfDay(date: Date) {
   return date.getHours() * 60 + date.getMinutes()
 }
 

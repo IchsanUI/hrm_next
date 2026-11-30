@@ -15,7 +15,7 @@ import {
 } from "@/lib/certification-status"
 import { COMPANY_NAME } from "@/lib/reports/employee-report"
 
-const HEADER_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F3B27" } }
+const HEADER_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF075E54" } }
 
 function styleHeader(sheet: ExcelJS.Worksheet) {
   const row = sheet.getRow(4)

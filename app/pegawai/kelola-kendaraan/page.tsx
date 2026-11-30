@@ -51,7 +51,7 @@ export default async function KelolaKendaraanPage({ searchParams }: { searchPara
       orderBy: { startAt: tab === "riwayat" ? "desc" : "asc" },
       take: tab === "riwayat" ? 40 : 100,
       include: {
-        vehicle: { select: { id: true, name: true, plateNumber: true, photoUrl: true, lastOdometerKm: true } },
+        vehicle: { select: { id: true, name: true, plateNumber: true, photoUrl: true } },
         requester: { select: { fullName: true, position: { select: { name: true } } } },
         driver: { select: { fullName: true } },
       },
@@ -75,8 +75,6 @@ export default async function KelolaKendaraanPage({ searchParams }: { searchPara
     vehicleName: b.vehicle.name,
     plateNumber: b.vehicle.plateNumber,
     photoUrl: b.vehicle.photoUrl,
-    lastOdometerKm: b.vehicle.lastOdometerKm,
-    startKm: b.startKm,
     overdue: b.status === "BERJALAN" && b.endAt < now,
     note:
       b.status === "DITOLAK"
@@ -84,7 +82,7 @@ export default async function KelolaKendaraanPage({ searchParams }: { searchPara
         : b.status === "DIBATALKAN"
           ? `Dibatalkan${b.cancelReason ? `: ${b.cancelReason}` : " oleh pemohon"}`
           : b.status === "SELESAI"
-            ? `KM ${b.startKm ?? "-"} → ${b.endKm ?? "-"}${b.returnNote ? ` · ${b.returnNote}` : ""}`
+            ? b.returnNote ? `Kondisi: ${b.returnNote}` : null
             : null,
   }))
 

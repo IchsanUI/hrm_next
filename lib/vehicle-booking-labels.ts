@@ -43,5 +43,3 @@ export const TIMELINE_END_HOUR = 22
 export const MAX_BOOKING_HOURS = 72
 export const MAX_DAYS_AHEAD = 60
 
-// Odometer wajar (kolom INT); mencegah salah ketik angka berlebih.
-export const MAX_ODOMETER_KM = 9_999_999

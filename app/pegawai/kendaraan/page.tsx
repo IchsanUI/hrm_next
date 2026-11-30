@@ -72,7 +72,6 @@ function toMyBooking(b: BookingRow, now: Date): MyBooking {
     needsDriver: b.needsDriver,
     note,
     canCancel: (b.status === "MENUNGGU" || b.status === "DISETUJUI") && b.startAt > now,
-    kmLabel: b.status === "SELESAI" && b.startKm !== null && b.endKm !== null ? `${b.endKm - b.startKm} km ditempuh` : null,
   }
 }
 

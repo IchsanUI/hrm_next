@@ -19,7 +19,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { BOOKING_STATUS_CLASS, BOOKING_STATUS_LABEL, MAX_ODOMETER_KM, type VehicleBookingStatusValue } from "@/lib/vehicle-booking-labels"
+import { BOOKING_STATUS_CLASS, BOOKING_STATUS_LABEL, type VehicleBookingStatusValue } from "@/lib/vehicle-booking-labels"
 import { cn } from "@/lib/utils"
 
 export type PetugasBooking = {
@@ -38,8 +38,6 @@ export type PetugasBooking = {
   vehicleName: string
   plateNumber: string
   photoUrl: string | null
-  lastOdometerKm: number | null
-  startKm: number | null
   overdue: boolean
   note: string | null
 }
@@ -146,21 +144,20 @@ export function PetugasBookingCard({ booking }: { booking: PetugasBooking }) {
               submitLabel="Catat Keberangkatan"
               onDone={close}
             >
-              <Label htmlFor="startKm">KM awal (odometer)</Label>
-              <Input id="startKm" name="startKm" type="number" inputMode="numeric" min={0} max={MAX_ODOMETER_KM} defaultValue={booking.lastOdometerKm ?? ""} required />
+              <p className="text-sm text-muted-foreground">
+                Waktu keberangkatan dicatat otomatis saat Anda menekan tombol di bawah.
+              </p>
             </SimpleForm>
           ) : null}
           {dialog === "return" ? (
             <SimpleForm
               title="Terima mobil kembali"
-              description={`${booking.vehicleName} · KM awal ${booking.startKm ?? "-"}`}
+              description={`${booking.vehicleName} · ${booking.plateNumber}`}
               action={returnVehicleBookingAction.bind(null, booking.publicId)}
               submitLabel="Catat Pengembalian"
               onDone={close}
             >
-              <Label htmlFor="endKm">KM akhir (odometer)</Label>
-              <Input id="endKm" name="endKm" type="number" inputMode="numeric" min={booking.startKm ?? 0} max={MAX_ODOMETER_KM} required />
-              <Label htmlFor="returnNote" className="mt-2">Kondisi / catatan (opsional)</Label>
+              <Label htmlFor="returnNote">Kondisi / catatan (opsional)</Label>
               <Textarea id="returnNote" name="returnNote" maxLength={1000} placeholder="Mis. bensin tersisa ¼, lampu kiri mati" />
             </SimpleForm>
           ) : null}

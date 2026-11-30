@@ -50,7 +50,7 @@ export type NavEntry = NavLink | NavGroup | NavDivider
 const ITEM_BASE =
   "rounded-md px-3 py-2 text-sm font-medium transition-colors"
 const ITEM_INACTIVE = "text-white/75 hover:bg-white/10 hover:text-white"
-const ITEM_ACTIVE = "bg-blue-800 text-white"
+const ITEM_ACTIVE = "bg-sidebar-accent text-sidebar-primary"
 
 function matches(href: string, pathname: string) {
   return pathname === href || pathname.startsWith(`${href}/`)

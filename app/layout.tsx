@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0f3b27",
+  themeColor: "#008069",
 };
 
 // Script blocking kecil di <head> — dijalankan browser SEBELUM sempat

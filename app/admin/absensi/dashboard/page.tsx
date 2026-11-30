@@ -243,7 +243,7 @@ export default async function DashboardAbsensiPage({
             </CardHeader>
             <CardContent className="pt-2">
               <RankList
-                color="var(--chart-8)"
+                color="var(--chart-2)"
                 unit="kali"
                 emptyMessage="Tidak ada keterlambatan bulan ini."
                 items={summary.topLate.map((r) => ({
@@ -264,7 +264,7 @@ export default async function DashboardAbsensiPage({
             </CardHeader>
             <CardContent className="pt-2">
               <RankList
-                color="var(--chart-7)"
+                color="var(--chart-5)"
                 unit="hari"
                 emptyMessage="Tidak ada ketidakhadiran tanpa keterangan bulan ini."
                 items={summary.topAbsent.map((r) => ({
@@ -284,7 +284,7 @@ export default async function DashboardAbsensiPage({
             </CardHeader>
             <CardContent className="pt-2">
               <RankList
-                color="var(--chart-6)"
+                color="var(--chart-7)"
                 unit="kali"
                 emptyMessage="Tidak ada yang pulang cepat bulan ini."
                 items={summary.topEarly.map((r) => ({
@@ -329,7 +329,7 @@ export default async function DashboardAbsensiPage({
             </CardHeader>
             <CardContent className="pt-2">
               <ColumnSeriesChart
-                color="var(--chart-8)"
+                color="var(--chart-2)"
                 emptyMessage="Tidak ada keterlambatan dalam 12 bulan."
                 rows={trend.map((t) => ({
                   label: MONTHS[t.month],
@@ -372,7 +372,7 @@ export default async function DashboardAbsensiPage({
             </CardHeader>
             <CardContent className="pt-2">
               <ColumnSeriesChart
-                color="var(--chart-8)"
+                color="var(--chart-2)"
                 height={130}
                 emptyMessage="Belum ada data kehadiran."
                 rows={summary.weekday.map((w) => ({
@@ -391,7 +391,7 @@ export default async function DashboardAbsensiPage({
             </CardHeader>
             <CardContent className="pt-2">
               <ColumnSeriesChart
-                color="var(--chart-2)"
+                color="var(--chart-8)"
                 height={130}
                 emptyMessage="Belum ada data kedatangan."
                 rows={summary.arrivals.map((a) => {

@@ -280,7 +280,7 @@ export default async function AdminDashboardPage() {
                 <CardDescription>Total per bulan, 6 bulan terakhir.</CardDescription>
               </CardHeader>
               <CardContent>
-                <MonthlyColumnChart rows={trend} accentColor="var(--chart-6)" />
+                <MonthlyColumnChart rows={trend} accentColor="var(--chart-7)" />
               </CardContent>
             </Card>
 
@@ -292,7 +292,7 @@ export default async function AdminDashboardPage() {
               <CardContent>
                 <HorizontalBarChart
                   rows={departmentDistribution}
-                  accentColor="var(--chart-2)"
+                  accentColor="var(--chart-8)"
                   emptyMessage="Belum ada data bagian."
                 />
               </CardContent>

@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState, useTransition } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
-import { FileSpreadsheet, Gauge, MapPin, Pencil, Plus, Trash2, Users, X } from "lucide-react"
+import { FileSpreadsheet, MapPin, Pencil, Plus, Trash2, Users, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { deleteVehicleAction, saveVehicleAction, setVehicleStaffAction, type VehicleFormState } from "@/server/actions/vehicles"
@@ -35,7 +35,6 @@ export type AdminVehicle = {
   workLocationName: string
   status: VehicleStatusValue
   notes: string | null
-  lastOdometerKm: number | null
   bookingCount: number
 }
 
@@ -81,9 +80,6 @@ export function VehicleManager({ vehicles, locations }: { vehicles: AdminVehicle
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Users className="size-3.5" /> {v.capacity} kursi
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Gauge className="size-3.5" /> {v.lastOdometerKm !== null ? `${v.lastOdometerKm.toLocaleString("id-ID")} km` : "KM belum tercatat"}
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground">{v.bookingCount} kali dibooking</p>

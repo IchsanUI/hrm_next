@@ -397,7 +397,7 @@ export function LibraryReader(props: LibraryReaderProps) {
   return (
     <div className="fixed inset-0 z-[60] flex flex-col bg-background text-foreground">
       {/* Bilah atas */}
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-[#0f3b27] px-3 py-2 text-white">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-[#075e54] px-3 py-2 text-white">
         <button
           type="button"
           onClick={() => setSidebarOpen((v) => !v)}
@@ -410,7 +410,7 @@ export function LibraryReader(props: LibraryReaderProps) {
         <Link
           href={backHref}
           aria-label="Kembali"
-          className="inline-flex items-center gap-1.5 rounded-md bg-white p-2 text-sm font-semibold text-[#0f3b27] hover:bg-white/90 sm:px-3 sm:py-1.5"
+          className="inline-flex items-center gap-1.5 rounded-md bg-white p-2 text-sm font-semibold text-[#075e54] hover:bg-white/90 sm:px-3 sm:py-1.5"
         >
           <ArrowLeft className="size-4" />
           <span className="hidden sm:inline">Kembali</span>
@@ -462,7 +462,7 @@ export function LibraryReader(props: LibraryReaderProps) {
           <a
             href={downloadUrl}
             aria-label="Unduh PDF"
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#92ff5f] p-2 sm:px-3 sm:py-1.5 text-sm font-semibold text-[#0f3b27] hover:bg-[#a8ff82]"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#25d366] p-2 sm:px-3 sm:py-1.5 text-sm font-semibold text-[#0b141a] hover:bg-[#3be07a]"
           >
             <Download className="size-4" />
             <span className="hidden sm:inline">Unduh PDF</span>
@@ -507,7 +507,7 @@ export function LibraryReader(props: LibraryReaderProps) {
                   onClick={() => setTab(value)}
                   className={cn(
                     "border-b-2 px-2 py-3 transition-colors",
-                    tab === value ? "border-[#1f6b41] text-[#1f6b41] dark:border-[#92ff5f] dark:text-[#92ff5f]" : "border-transparent text-muted-foreground hover:bg-muted"
+                    tab === value ? "border-[#008069] text-[#008069] dark:border-[#25d366] dark:text-[#25d366]" : "border-transparent text-muted-foreground hover:bg-muted"
                   )}
                 >
                   {label}
@@ -577,7 +577,7 @@ export function LibraryReader(props: LibraryReaderProps) {
                               }}
                               className={cn("block w-full px-3 py-2.5 text-left hover:bg-muted", i === hitIndex && "bg-amber-50 dark:bg-amber-950/30")}
                             >
-                              <span className="text-xs font-semibold text-[#1f6b41] tabular-nums dark:text-[#92ff5f]">Halaman {hit.page}</span>
+                              <span className="text-xs font-semibold text-[#008069] tabular-nums dark:text-[#25d366]">Halaman {hit.page}</span>
                               <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
                                 {hit.segments.map((s, k) =>
                                   s.hit ? (
@@ -673,7 +673,7 @@ export function LibraryReader(props: LibraryReaderProps) {
       </div>
 
       {/* Bilah bawah (semua ukuran layar): halaman & zoom */}
-      <div className="flex items-center justify-between gap-3 bg-[#0f3b27] px-4 py-1.5 text-white md:justify-center md:gap-12">
+      <div className="flex items-center justify-between gap-3 bg-[#075e54] px-4 py-1.5 text-white md:justify-center md:gap-12">
         {pageNav}
         {zoomControls}
       </div>

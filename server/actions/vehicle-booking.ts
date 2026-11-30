@@ -18,7 +18,6 @@ import {
   parseLocalDateTime,
   validateBookingWindow,
 } from "@/lib/vehicle-booking"
-import { MAX_ODOMETER_KM } from "@/lib/vehicle-booking-labels"
 
 export type VehicleActionState = { error?: string; success?: boolean; message?: string } | undefined
 
@@ -341,31 +340,27 @@ export async function rejectVehicleBookingAction(
   return { success: true, message: "Booking ditolak." }
 }
 
-// Serah-terima kunci: berangkat (KM awal) & kembali (KM akhir + kondisi).
+// Serah-terima kunci: berangkat & kembali (+ catatan kondisi). KM odometer tidak lagi dicatat.
 export async function departVehicleBookingAction(
   publicId: string,
   _prev: VehicleActionState,
-  formData: FormData
+  _formData: FormData
 ): Promise<VehicleActionState> {
   const ctx = await requirePetugas()
   if (!ctx) return { error: "Hanya petugas kendaraan yang bisa mencatat serah-terima." }
-  const startKm = Number(formData.get("startKm"))
-  if (!Number.isInteger(startKm) || startKm < 0 || startKm > MAX_ODOMETER_KM) {
-    return { error: `KM awal harus angka 0–${MAX_ODOMETER_KM.toLocaleString("id-ID")}.` }
-  }
   const booking = await prisma.vehicleBooking.findUnique({ where: { publicId } })
   if (!booking || booking.status !== "DISETUJUI") return { error: "Booking belum disetujui atau sudah berjalan." }
 
   await prisma.vehicleBooking.update({
     where: { id: booking.id },
-    data: { status: "BERJALAN", departedAt: new Date(), startKm },
+    data: { status: "BERJALAN", departedAt: new Date() },
   })
   await logActivity({
     userId: Number(ctx.session.user.id),
     username: ctx.session.user.username,
     action: "UPDATE",
     entityType: "VehicleBooking",
-    description: `${ctx.session.user.username} mencatat keberangkatan ${booking.bookingNumber} (KM awal ${startKm}).`,
+    description: `${ctx.session.user.username} mencatat keberangkatan ${booking.bookingNumber}.`,
   })
   revalidateAll()
   return { success: true, message: "Keberangkatan dicatat." }
@@ -378,27 +373,20 @@ export async function returnVehicleBookingAction(
 ): Promise<VehicleActionState> {
   const ctx = await requirePetugas()
   if (!ctx) return { error: "Hanya petugas kendaraan yang bisa mencatat serah-terima." }
-  const endKm = Number(formData.get("endKm"))
   const note = String(formData.get("returnNote") ?? "").trim().slice(0, 1000) || null
   const booking = await prisma.vehicleBooking.findUnique({ where: { publicId } })
   if (!booking || booking.status !== "BERJALAN") return { error: "Booking tidak sedang berjalan." }
-  if (!Number.isInteger(endKm) || endKm < (booking.startKm ?? 0) || endKm > MAX_ODOMETER_KM) {
-    return { error: `KM akhir harus angka dan tidak kurang dari KM awal (${booking.startKm ?? 0}).` }
-  }
 
-  await prisma.$transaction([
-    prisma.vehicleBooking.update({
-      where: { id: booking.id },
-      data: { status: "SELESAI", returnedAt: new Date(), endKm, returnNote: note },
-    }),
-    prisma.vehicle.update({ where: { id: booking.vehicleId }, data: { lastOdometerKm: endKm } }),
-  ])
+  await prisma.vehicleBooking.update({
+    where: { id: booking.id },
+    data: { status: "SELESAI", returnedAt: new Date(), returnNote: note },
+  })
   await logActivity({
     userId: Number(ctx.session.user.id),
     username: ctx.session.user.username,
     action: "UPDATE",
     entityType: "VehicleBooking",
-    description: `${ctx.session.user.username} mencatat pengembalian ${booking.bookingNumber} (KM akhir ${endKm}, ${endKm - (booking.startKm ?? endKm)} km)${note ? `: ${note}` : ""}.`,
+    description: `${ctx.session.user.username} mencatat pengembalian ${booking.bookingNumber}${note ? `: ${note}` : ""}.`,
   })
   revalidateAll()
   return { success: true, message: "Pengembalian dicatat." }

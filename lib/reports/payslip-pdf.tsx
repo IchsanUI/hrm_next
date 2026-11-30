@@ -59,10 +59,10 @@ function localImageBuffer(url: string): Buffer | null {
 // dokumen cetak terasa satu identitas visual sama sistemnya, bukan lembar
 // hitam-putih polos.
 const COLORS = {
-  navy: "#0f3b27",
+  navy: "#075e54",
   navySoft: "#eef2ff",
   border: "#cbd5e1",
-  penerimaan: "#1f6b41",
+  penerimaan: "#008069",
   penerimaanBg: "#eff6ff",
   potongan: "#be123c",
   potonganBg: "#fff1f2",

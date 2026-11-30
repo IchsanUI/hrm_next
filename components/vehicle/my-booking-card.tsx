@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { CalendarClock, CarFront, Gauge, MapPin, UserRound, X } from "lucide-react"
+import { CalendarClock, CarFront, MapPin, UserRound, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { cancelVehicleBookingAction } from "@/server/actions/vehicle-booking"
@@ -35,7 +35,6 @@ export type MyBooking = {
   needsDriver: boolean
   note: string | null // alasan tolak/batal atau catatan petugas
   canCancel: boolean
-  kmLabel: string | null
 }
 
 export function MyBookingCard({ booking, compact = false }: { booking: MyBooking; compact?: boolean }) {
@@ -76,12 +75,6 @@ export function MyBookingCard({ booking, compact = false }: { booking: MyBooking
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <UserRound className="size-3.5 shrink-0" />
             {booking.driverName ? `Sopir: ${booking.driverName}` : "Meminta sopir"}
-          </p>
-        ) : null}
-        {booking.kmLabel ? (
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Gauge className="size-3.5 shrink-0" />
-            {booking.kmLabel}
           </p>
         ) : null}
         {booking.note ? <p className="rounded-lg bg-muted px-2.5 py-1.5 text-xs">{booking.note}</p> : null}

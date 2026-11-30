@@ -24,7 +24,7 @@ export function ErrorPageShell({
   secondaryAction?: { label: string; onClick: () => void }
 }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-blue-950 p-4">
+    <main className="flex min-h-screen items-center justify-center bg-sidebar p-4">
       <div
         // text-foreground WAJIB di sini: FORCE_LIGHT_THEME cuma mengganti
         // variabel warna, sedangkan warna teks yang DIWARISI dari <body> mode
