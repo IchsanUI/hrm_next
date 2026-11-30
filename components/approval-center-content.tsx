@@ -126,6 +126,9 @@ export type ApprovalQueueRow = {
     | "nota_dinas_klaim"
   applicant: string
   type: string
+  // Diajukan setelah batas jam harian — badge "Terlambat Diajukan" + alasannya.
+  lateSubmitted?: boolean
+  lateSubmissionReason?: string | null
   date: string
   // yyyy-mm-dd (waktu lokal) dari tanggal pengajuan — dipakai buat filter
   // rentang tanggal, terpisah dari "date" yang formatnya buat ditampilkan.
@@ -625,7 +628,24 @@ export function ApprovalCenterContent({
       },
     },
     { accessorKey: "applicant", header: "Pemohon" },
-    { accessorKey: "type", header: "Jenis Izin" },
+    {
+      accessorKey: "type",
+      header: "Jenis Izin",
+      cell: ({ row }) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span>{row.original.type}</span>
+          {row.original.lateSubmitted ? (
+            <Badge
+              variant="outline"
+              title={row.original.lateSubmissionReason ? `Alasan: ${row.original.lateSubmissionReason}` : undefined}
+              className="border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+            >
+              Terlambat Diajukan
+            </Badge>
+          ) : null}
+        </div>
+      ),
+    },
     { accessorKey: "date", header: "Tanggal Pengajuan" },
     {
       accessorKey: "summary",

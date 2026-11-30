@@ -14,7 +14,7 @@ export function ConsoleSignature() {
     printed = true
     console.log(
       `%cHRIS v${APP_VERSION}%c Perumda BPR Bank Gresik\n%cDirancang & dikembangkan oleh Mochammad Ichsan — EDP/IT Bank Gresik`,
-      "background:#172554;color:#fff;font-weight:700;padding:4px 8px;border-radius:4px 0 0 4px",
+      "background:#0f3b27;color:#fff;font-weight:700;padding:4px 8px;border-radius:4px 0 0 4px",
       "background:#1e40af;color:#fff;padding:4px 8px;border-radius:0 4px 4px 0",
       "color:#64748b;padding-top:6px"
     )

@@ -12,7 +12,7 @@ import { BOOKING_STATUS_LABEL } from "@/lib/vehicle-booking-labels"
 // Tanggal ditulis sebagai teks WIB (bukan Date Excel) agar tidak bergeser zona waktu.
 
 const COMPANY_TITLE = "PERUMDA BPR BANK GRESIK"
-const HEADER_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E3A8A" } }
+const HEADER_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F3B27" } }
 const TOTAL_FILL: ExcelJS.Fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE5E7EB" } }
 const THIN_BORDER: Partial<ExcelJS.Borders> = {
   top: { style: "thin" },

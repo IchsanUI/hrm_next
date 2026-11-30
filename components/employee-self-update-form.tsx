@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { SignatureDrawCard } from "@/components/signature-draw-card"
 
 export type SelfUpdateInitialValues = Partial<Record<SelfUpdateTextField["name"], string | null>>
 
@@ -55,19 +56,23 @@ export function EmployeeSelfUpdateForm({
   initial,
   fullName,
   photoUrl,
+  signatureUrl,
+  initialsUrl,
   documents,
 }: {
   groups: SelfUpdateGroupKey[]
   initial: SelfUpdateInitialValues
   fullName: string
   photoUrl: string | null
+  signatureUrl: string | null
+  initialsUrl: string | null
   documents: SelfUpdateDocuments
 }) {
   const router = useRouter()
   const [state, formAction, isPending] = useActionState<SelfUpdateFormState, FormData>(updateOwnProfileAction, undefined)
 
   const fieldGroups = SELF_UPDATE_GROUPS.filter((g) => g.kind === "fields" && groups.includes(g.key))
-  const hasFiles = groups.includes("pasfoto") || groups.includes("dokumen")
+  const hasFiles = groups.includes("pasfoto") || groups.includes("dokumen") || groups.includes("ttd")
 
   useEffect(() => {
     if (state?.error) toast.error(state.error)
@@ -87,7 +92,7 @@ export function EmployeeSelfUpdateForm({
           Kembali ke Profil
         </Button>
         <p className="text-xs text-muted-foreground">
-          {hasFiles ? "Foto & dokumen langsung tersimpan saat diunggah. " : ""}
+          {hasFiles ? "Foto, dokumen, tanda tangan, dan paraf langsung tersimpan saat diunggah/disimpan. " : ""}
           Setelah selesai, izin update mandiri terkunci kembali dan HR mendapat ringkasan perubahan.
         </p>
       </CardContent>
@@ -144,6 +149,24 @@ export function EmployeeSelfUpdateForm({
       {hasFiles ? (
         <div className="grid gap-6 xl:sticky xl:top-0">
           {groups.includes("pasfoto") ? <PhotoCard fullName={fullName} photoUrl={photoUrl} /> : null}
+          {groups.includes("ttd") ? (
+            // Berdampingan di layar lebar bila halaman hanya berisi ini; satu kolom
+            // bila berbagi ruang dengan isian lain.
+            <div className={fieldGroups.length ? "grid gap-6" : "grid gap-6 lg:grid-cols-2"}>
+              <SignatureDrawCard
+                kind="signature"
+                title="Tanda Tangan"
+                description="Gambar tanda tangan Anda di kotak. Dipakai pada dokumen resmi seperti surat izin dan memo."
+                currentUrl={signatureUrl}
+              />
+              <SignatureDrawCard
+                kind="initials"
+                title="Paraf"
+                description="Gambar paraf singkat Anda. Dipakai pada dokumen yang memerlukan paraf."
+                currentUrl={initialsUrl}
+              />
+            </div>
+          ) : null}
           {groups.includes("dokumen") ? <DocumentsCard documents={documents} /> : null}
           {!fieldGroups.length ? saveBar : null}
         </div>

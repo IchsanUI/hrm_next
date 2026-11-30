@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma"
 import { logActivity } from "@/lib/activity-log"
 import { createNotification } from "@/lib/notifications"
 import { buildRequestPublicId } from "@/lib/request-public-id"
-import { getIzinTypeBlockReason } from "@/lib/izin-type-settings"
+import { getIzinTypeBlockReason, resolveLateSubmission } from "@/lib/izin-type-settings"
 import { findInvalidApproverIds } from "@/lib/approval-flow-guard"
 import {
   officeExitRequestSchema,
@@ -36,6 +36,16 @@ export async function createOfficeExitRequestAction(
   const blockReason = await getIzinTypeBlockReason("IZIN_MENINGGALKAN_KANTOR", session.user.employeeId)
   if (blockReason) {
     return { error: blockReason }
+  }
+
+  // Lewat batas jam harian: sesuai Pengaturan Izin, pengajuan ditandai terlambat
+  // (wajib alasan) atau dibatasi ke tanggal besok. Mode KUNCI sudah ditolak di atas.
+  const late = await resolveLateSubmission("IZIN_MENINGGALKAN_KANTOR", {
+    lateReason: String(formData.get("lateReason") ?? ""),
+    requestedDate: null,
+  })
+  if ("error" in late) {
+    return { error: late.error }
   }
 
   const parsed = officeExitRequestSchema.safeParse(Object.fromEntries(formData))
@@ -168,6 +178,8 @@ export async function createOfficeExitRequestAction(
       data: {
         publicId: buildRequestPublicId("MK", sequence),
         employeeId: employee.id,
+        lateSubmitted: late.lateSubmitted,
+        lateSubmissionReason: late.lateSubmissionReason,
         plannedExitTime: parsed.data.plannedExitTime,
         category: parsed.data.category,
         reason: parsed.data.reason,
@@ -195,7 +207,7 @@ export async function createOfficeExitRequestAction(
     await createNotification({
       userId: approverEmployee.user.id,
       title: "Pengajuan Izin Meninggalkan Kantor Baru",
-      message: `${employee.fullName} mengajukan izin meninggalkan kantor pukul ${parsed.data.plannedExitTime}.`,
+      message: `${employee.fullName} mengajukan izin meninggalkan kantor pukul ${parsed.data.plannedExitTime}.${late.lateSubmitted ? " (diajukan terlambat)" : ""}`,
       link: "/admin/approval-center",
     })
   }

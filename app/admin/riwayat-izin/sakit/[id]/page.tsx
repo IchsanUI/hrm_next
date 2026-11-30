@@ -82,6 +82,7 @@ export default async function AdminSickLeaveDetailPage({
       : null,
     status: request.status,
     rejectionReason: request.rejectionReason,
+    lateSubmissionReason: request.lateSubmissionReason,
     approvedAt: request.approvedAt ? formatDateTime(request.approvedAt) : null,
     createdAt: formatDateTime(request.createdAt),
     isOwner,

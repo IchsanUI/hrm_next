@@ -60,7 +60,7 @@ function SelfUpdateGroupsDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
             Pilih data yang boleh diperbarui pegawai sendiri lewat menu Update Data. Izin otomatis terkunci lagi setelah
-            pegawai menyimpan. Data inti kepegawaian, NIK, NPWP/PTKP, TTD, dan data keluarga tetap hanya bisa diubah HR.
+            pegawai menyimpan. Data inti kepegawaian, NIK, NPWP/PTKP, dan data keluarga tetap hanya bisa diubah HR. Tanda Tangan & Paraf hanya dibuka bila Anda mencentangnya.
           </DialogDescription>
         </DialogHeader>
 

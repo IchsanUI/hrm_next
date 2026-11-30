@@ -4,6 +4,7 @@ import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { getDepartmentColleagues } from "@/lib/department-colleagues"
 import { Breadcrumb } from "@/components/breadcrumb"
+import { IzinFormWithHistory } from "@/components/izin-form-with-history"
 import { SpecialLeaveRequestForm } from "@/components/special-leave-request-form"
 import { redirectIfIzinTypeInactive } from "@/lib/izin-type-settings"
 
@@ -35,7 +36,9 @@ export default async function AjukanIzinCutiKhususPage() {
       <p className="mb-6 text-sm text-muted-foreground">
         Isi jenis cuti dan tanggal terkait.
       </p>
-      <SpecialLeaveRequestForm colleagues={colleagues} />
+      <IzinFormWithHistory employeeId={session.user.employeeId} kind="cuti_khusus">
+        <SpecialLeaveRequestForm colleagues={colleagues} />
+      </IzinFormWithHistory>
     </div>
   )
 }

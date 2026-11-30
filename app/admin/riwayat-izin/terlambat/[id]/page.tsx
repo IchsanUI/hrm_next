@@ -69,6 +69,7 @@ export default async function AdminLateArrivalDetailPage({
     evidenceUrl: request.evidenceUrl,
     status: request.status,
     rejectionReason: request.rejectionReason,
+    lateSubmissionReason: request.lateSubmissionReason,
     arrivalConfirmedAt: request.arrivalConfirmedAt
       ? formatDateTime(request.arrivalConfirmedAt)
       : null,

@@ -25,7 +25,7 @@ export function MentionText({ text, names }: { text: string; names: string[] }) 
       {parts.map((part, i) => {
         const isMention = i % 2 === 1
         return isMention ? (
-          <span key={i} className="font-medium text-blue-600 dark:text-blue-400">
+          <span key={i} className="font-medium text-blue-600 dark:text-sky-400">
             @{part}
           </span>
         ) : (

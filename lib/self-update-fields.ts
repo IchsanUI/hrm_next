@@ -4,9 +4,13 @@
 //
 // SENGAJA TIDAK termasuk (selalu lewat HR): nama, NIP, NIK, tempat/tanggal
 // lahir, jenis kelamin, status nikah, No NPWP & PTKP (berdampak pajak),
-// jabatan/bagian/lokasi/status/kontrak/golongan/jam kerja/PIN absensi, TTD,
-// paraf, sidik jari (dipakai di dokumen resmi & absensi), data keluarga
-// (berdampak PTKP & plafon klaim kesehatan), dan riwayat kepegawaian.
+// jabatan/bagian/lokasi/status/kontrak/golongan/jam kerja/PIN absensi, sidik
+// jari (dipakai absensi), data keluarga (berdampak PTKP & plafon klaim
+// kesehatan), dan riwayat kepegawaian.
+//
+// TTD & paraf digital TIDAK dibuka secara bawaan, tetapi admin boleh membukanya
+// per pegawai lewat grup "ttd" (pegawai menggambar sendiri di Update Mandiri) —
+// hasilnya dipakai di dokumen resmi, jadi HR mendapat notifikasi khusus.
 
 export type SelfUpdateTextField = {
   name:
@@ -41,7 +45,7 @@ export type SelfUpdateGroup = {
   key: string
   label: string
   description: string
-  kind: "fields" | "photo" | "documents"
+  kind: "fields" | "photo" | "documents" | "signature"
   fields: SelfUpdateTextField[]
 }
 
@@ -119,6 +123,13 @@ export const SELF_UPDATE_GROUPS = [
     label: "Pas Foto",
     description: "Foto pegawai resmi",
     kind: "photo",
+    fields: [],
+  },
+  {
+    key: "ttd",
+    label: "Tanda Tangan & Paraf",
+    description: "Gambar tanda tangan & paraf digital (dipakai di dokumen resmi)",
+    kind: "signature",
     fields: [],
   },
   {

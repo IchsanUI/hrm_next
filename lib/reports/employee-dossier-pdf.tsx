@@ -14,7 +14,7 @@ import { PDF_DOCUMENT_SIGNATURE } from "@/lib/app-signature"
 export type DossierAttachmentIndexRow = { no: number; title: string; pages: string }
 
 const COLORS = {
-  navy: "#172554",
+  navy: "#0f3b27",
   navySoft: "#eef2ff",
   border: "#cbd5e1",
   zebra: "#f8fafc",
@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     width: 74,
     height: 92,
     borderRadius: 4,
-    backgroundColor: "#1e3a8a",
+    backgroundColor: "#165331",
     alignItems: "center",
     justifyContent: "center",
   },

@@ -6,8 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 
 const THEME = {
   blue: {
-    card: "bg-blue-50/50 dark:bg-blue-500/[0.04]",
-    chip: "bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400",
+    card: "bg-blue-50/50 dark:bg-sky-500/[0.04]",
+    chip: "bg-blue-100 text-blue-600 dark:bg-sky-500/15 dark:text-sky-400",
   },
   violet: {
     card: "bg-violet-50/50 dark:bg-violet-500/[0.04]",

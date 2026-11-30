@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { getDepartmentColleagues } from "@/lib/department-colleagues"
 import { getHolidayExclusionSet } from "@/lib/leave-balance"
 import { Breadcrumb } from "@/components/breadcrumb"
+import { IzinFormWithHistory } from "@/components/izin-form-with-history"
 import { DispensationRequestForm } from "@/components/dispensation-request-form"
 import { redirectIfIzinTypeInactive } from "@/lib/izin-type-settings"
 
@@ -41,10 +42,12 @@ export default async function AjukanIzinDispensasiPage() {
       <p className="mb-6 text-sm text-muted-foreground">
         Pilih kategori dispensasi dan isi tanggal terkait.
       </p>
-      <DispensationRequestForm
-        colleagues={colleagues}
-        excludedDates={Array.from(excludedDates)}
-      />
+      <IzinFormWithHistory employeeId={session.user.employeeId} kind="dispensasi">
+        <DispensationRequestForm
+          colleagues={colleagues}
+          excludedDates={Array.from(excludedDates)}
+        />
+      </IzinFormWithHistory>
     </div>
   )
 }

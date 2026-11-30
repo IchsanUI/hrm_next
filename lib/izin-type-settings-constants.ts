@@ -43,10 +43,35 @@ export const IZIN_TYPES_ELIGIBLE_FOR_ATTENDANCE_TOGGLE = new Set([
   "CUTI_KHUSUS_HAJI_UMROH",
 ])
 
+// Perilaku pengajuan yang lewat batas jam harian — lihat enum LateSubmissionMode
+// di prisma/schema.prisma dan lib/izin-type-settings.ts.
+export type LateSubmissionModeValue = "KUNCI" | "TANDAI_TERLAMBAT" | "TANGGAL_BESOK"
+
+export const LATE_SUBMISSION_MODE_LABEL: Record<LateSubmissionModeValue, string> = {
+  KUNCI: "Kunci (tolak)",
+  TANDAI_TERLAMBAT: "Boleh, tandai terlambat + alasan",
+  TANGGAL_BESOK: "Hanya tanggal besok",
+}
+
+// "Hanya tanggal besok" cuma masuk akal untuk jenis izin yang punya pilihan
+// tanggal di form-nya. Jenis lain (Terlambat, Pulang Cepat, Meninggalkan
+// Kantor) selalu untuk hari itu juga.
+export const IZIN_TYPES_WITH_NEXT_DAY_OPTION = new Set(["IZIN_LEMBUR", "IZIN_SAKIT"])
+
+export const LATE_REASON_MIN_LENGTH = 5
+
+// Konteks yang diteruskan ke form saat batas jam hari ini sudah lewat dan
+// jenis izinnya tidak dikunci.
+export type LateSubmissionContext = {
+  mode: "TANDAI_TERLAMBAT" | "TANGGAL_BESOK"
+  cutoffTime: string
+}
+
 export type IzinTypeSettingRow = {
   leaveType: string
   isActive: boolean
   submissionCutoffTime: string | null
+  lateSubmissionMode: LateSubmissionModeValue
   submissionLimitPerMonth: number | null
   reducesAttendanceAllowance: boolean
 }

@@ -106,7 +106,7 @@ function OrgNode({
         )}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold">{node.fullName}</span>
+            <span className="font-semibold">{node.fullName || <span className="italic text-muted-foreground">(Jabatan kosong)</span>}</span>
             <Badge variant={level.variant} className={level.className}>
               {level.label}
             </Badge>

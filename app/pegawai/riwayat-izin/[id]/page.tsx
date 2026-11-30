@@ -65,6 +65,7 @@ export default async function PegawaiRiwayatIzinDetailPage({
     task: request.task,
     status: request.status,
     rejectionReason: request.rejectionReason,
+    lateSubmissionReason: request.lateSubmissionReason,
     actualStartTime: request.actualStartTime,
     actualEndTime: request.actualEndTime,
     actualHours: request.actualHours,

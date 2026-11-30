@@ -8,6 +8,8 @@ import {
   type EarlyLeaveFormState,
 } from "@/server/actions/early-leave"
 import { Button } from "@/components/ui/button"
+import { LateSubmissionField } from "@/components/late-submission-field"
+import type { LateSubmissionContext } from "@/lib/izin-type-settings-constants"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -15,8 +17,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 
 export function EarlyLeaveRequestForm({
   disabledReason,
+  late,
 }: {
   disabledReason?: string | null
+  late?: LateSubmissionContext | null
 }) {
   const [state, formAction, isPending] = useActionState<EarlyLeaveFormState, FormData>(
     createEarlyLeaveRequestAction,
@@ -28,8 +32,8 @@ export function EarlyLeaveRequestForm({
   }, [state])
 
   return (
-    <Card className="max-w-xl">
-      <CardHeader>
+    <Card>
+      <CardHeader className="border-b">
         <CardTitle>Form Pengajuan Izin Pulang Cepat</CardTitle>
         <CardDescription>
           Isi rencana pulang cepat Anda. Pengajuan akan mengikuti alur approval
@@ -42,8 +46,8 @@ export function EarlyLeaveRequestForm({
             {disabledReason}
           </p>
         ) : null}
-        <form action={formAction} className="grid gap-4">
-          <fieldset disabled={!!disabledReason} className="grid gap-4">
+        <form action={formAction} className="grid gap-5">
+          <fieldset disabled={!!disabledReason} className="grid gap-5">
           <div className="grid gap-2">
             <Label htmlFor="plannedLeaveTime">Rencana Pulang Cepat Jam Berapa</Label>
             <Input id="plannedLeaveTime" name="plannedLeaveTime" type="time" required />
@@ -59,13 +63,16 @@ export function EarlyLeaveRequestForm({
             />
           </div>
 
+          <LateSubmissionField late={late} />
+
           {state?.error ? (
             <p className="text-destructive text-sm">{state.error}</p>
           ) : null}
-          <div>
-            <Button type="submit" disabled={isPending || !!disabledReason}>
-              {isPending ? "Mengirim..." : "Ajukan Izin Pulang Cepat"}
-            </Button>
+          <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-muted-foreground">Pengajuan diproses sesuai alur persetujuan yang berlaku.</p>
+              <Button className="shrink-0" type="submit" disabled={isPending || !!disabledReason}>
+                {isPending ? "Mengirim..." : "Ajukan Izin Pulang Cepat"}
+              </Button>
           </div>
           </fieldset>
         </form>

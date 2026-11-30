@@ -19,6 +19,8 @@ export type OrgTreeExternal = {
   parentExternalId: number | null
   parentEmployeeId: number | null
   childEmployeeIds: number[]
+  // Garis koordinasi putus-putus ke node lain ("e-12" / "x-3"); null = tidak ada.
+  coordinationTargetKey?: string | null
   sortOrder: number
 }
 
@@ -31,6 +33,10 @@ export type OrgTreeNode = {
   positionName: string
   departmentName: string
   isHead: boolean
+  // Hanya pihak luar: node tujuan garis koordinasi.
+  coordinationTargetKey?: string | null
+  // Diisi saat bagan menggabungkan beberapa pegawai berjabatan sama dalam satu kotak.
+  members?: string[]
   children: OrgTreeNode[]
 }
 
@@ -118,6 +124,7 @@ export function buildOrgTree(employees: OrgTreeEmployee[], externals: OrgTreeExt
       positionName: x.title,
       departmentName: x.organization ?? "",
       isHead: false,
+      coordinationTargetKey: x.coordinationTargetKey ?? null,
       children: [],
     })
   }

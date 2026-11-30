@@ -5,6 +5,8 @@ import { toast } from "sonner"
 
 import { createOvertimeRequestAction, type OvertimeFormState } from "@/server/actions/overtime"
 import { Button } from "@/components/ui/button"
+import { LateSubmissionField } from "@/components/late-submission-field"
+import type { LateSubmissionContext } from "@/lib/izin-type-settings-constants"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -19,11 +21,20 @@ function todayDateInputValue() {
   return `${year}-${month}-${day}`
 }
 
+function tomorrowDateInputValue() {
+  const next = new Date()
+  next.setDate(next.getDate() + 1)
+  return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(next.getDate()).padStart(2, "0")}`
+}
+
 export function OvertimeRequestForm({
   disabledReason,
+  late,
 }: {
   disabledReason?: string | null
+  late?: LateSubmissionContext | null
 }) {
+  const minDate = late?.mode === "TANGGAL_BESOK" ? tomorrowDateInputValue() : todayDateInputValue()
   const [state, formAction, isPending] = useActionState<OvertimeFormState, FormData>(
     createOvertimeRequestAction,
     undefined
@@ -35,8 +46,8 @@ export function OvertimeRequestForm({
   }, [state])
 
   return (
-    <Card className="max-w-xl">
-      <CardHeader>
+    <Card>
+      <CardHeader className="border-b">
         <CardTitle>Form Pengajuan Izin Lembur</CardTitle>
         <CardDescription>
           Isi rencana lembur Anda. Pengajuan akan dikirim ke atasan langsung
@@ -49,11 +60,11 @@ export function OvertimeRequestForm({
             {disabledReason}
           </p>
         ) : null}
-        <form action={formAction} className="grid gap-4">
-          <fieldset disabled={!!disabledReason} className="grid gap-4">
+        <form action={formAction} className="grid gap-5">
+          <fieldset disabled={!!disabledReason} className="grid gap-5">
           <div className="grid gap-2">
             <Label htmlFor="date">Tanggal Lembur</Label>
-            <Input id="date" name="date" type="date" min={todayDateInputValue()} required />
+            <Input id="date" name="date" type="date" min={minDate} required />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="task">Tugas Lembur</Label>
@@ -67,16 +78,19 @@ export function OvertimeRequestForm({
 
           <LocationRequiredField location={location} onRetry={retryLocation} />
 
+          <LateSubmissionField late={late} />
+
           {state?.error ? (
             <p className="text-destructive text-sm">{state.error}</p>
           ) : null}
-          <div>
-            <Button
-              type="submit"
-              disabled={isPending || !!disabledReason || location.status !== "granted"}
-            >
-              {isPending ? "Mengirim..." : "Ajukan Izin Lembur"}
-            </Button>
+          <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-muted-foreground">Pengajuan diproses sesuai alur persetujuan yang berlaku.</p>
+              <Button className="shrink-0"
+                type="submit"
+                disabled={isPending || !!disabledReason || location.status !== "granted"}
+              >
+                {isPending ? "Mengirim..." : "Ajukan Izin Lembur"}
+              </Button>
           </div>
           </fieldset>
         </form>

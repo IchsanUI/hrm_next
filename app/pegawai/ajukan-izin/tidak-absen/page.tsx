@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { auth } from "@/auth"
 import { getIzinTypeBlockReason, redirectIfIzinTypeInactive } from "@/lib/izin-type-settings"
 import { Breadcrumb } from "@/components/breadcrumb"
+import { IzinFormWithHistory } from "@/components/izin-form-with-history"
 import { AttendanceStatementRequestForm } from "@/components/attendance-statement-request-form"
 
 export default async function AjukanIzinTidakAbsenPage() {
@@ -27,7 +28,9 @@ export default async function AjukanIzinTidakAbsenPage() {
       <p className="mb-6 text-sm text-muted-foreground">
         Isi kalau Anda lupa/lalai melakukan presensi fingerprint.
       </p>
-      <AttendanceStatementRequestForm disabledReason={disabledReason} />
+      <IzinFormWithHistory employeeId={session.user.employeeId} kind="tidak_absen">
+        <AttendanceStatementRequestForm disabledReason={disabledReason} />
+      </IzinFormWithHistory>
     </div>
   )
 }

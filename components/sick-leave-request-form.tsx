@@ -8,6 +8,8 @@ import {
   type SickLeaveFormState,
 } from "@/server/actions/sick-leave"
 import { Button } from "@/components/ui/button"
+import { LateSubmissionField } from "@/components/late-submission-field"
+import type { LateSubmissionContext } from "@/lib/izin-type-settings-constants"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -21,13 +23,22 @@ function todayDateInputValue() {
   return `${year}-${month}-${day}`
 }
 
+function tomorrowDateInputValue() {
+  const next = new Date()
+  next.setDate(next.getDate() + 1)
+  return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(next.getDate()).padStart(2, "0")}`
+}
+
 export function SickLeaveRequestForm({
   colleagues,
   disabledReason,
+  late,
 }: {
   colleagues: { id: number; fullName: string; position: { name: string } }[]
   disabledReason?: string | null
+  late?: LateSubmissionContext | null
 }) {
+  const minDate = late?.mode === "TANGGAL_BESOK" ? tomorrowDateInputValue() : todayDateInputValue()
   const [state, formAction, isPending] = useActionState<SickLeaveFormState, FormData>(
     createSickLeaveRequestAction,
     undefined
@@ -38,8 +49,8 @@ export function SickLeaveRequestForm({
   }, [state])
 
   return (
-    <Card className="max-w-xl">
-      <CardHeader>
+    <Card>
+      <CardHeader className="border-b">
         <CardTitle>Form Pengajuan Izin Sakit</CardTitle>
         <CardDescription>
           Isi tanggal dan alasan sakit Anda. Setelah diajukan, Anda wajib
@@ -53,8 +64,8 @@ export function SickLeaveRequestForm({
             {disabledReason}
           </p>
         ) : null}
-        <form action={formAction} className="grid gap-4">
-          <fieldset disabled={!!disabledReason} className="grid gap-4">
+        <form action={formAction} className="grid gap-5">
+          <fieldset disabled={!!disabledReason} className="grid gap-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="startDate">Tanggal Mulai</Label>
@@ -62,7 +73,7 @@ export function SickLeaveRequestForm({
                 id="startDate"
                 name="startDate"
                 type="date"
-                min={todayDateInputValue()}
+                min={minDate}
                 required
               />
             </div>
@@ -72,7 +83,7 @@ export function SickLeaveRequestForm({
                 id="endDate"
                 name="endDate"
                 type="date"
-                min={todayDateInputValue()}
+                min={minDate}
                 required
               />
             </div>
@@ -109,13 +120,16 @@ export function SickLeaveRequestForm({
             </p>
           </div>
 
+          <LateSubmissionField late={late} />
+
           {state?.error ? (
             <p className="text-destructive text-sm">{state.error}</p>
           ) : null}
-          <div>
-            <Button type="submit" disabled={isPending || !!disabledReason}>
-              {isPending ? "Mengirim..." : "Ajukan Izin Sakit"}
-            </Button>
+          <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-muted-foreground">Pengajuan diproses sesuai alur persetujuan yang berlaku.</p>
+              <Button className="shrink-0" type="submit" disabled={isPending || !!disabledReason}>
+                {isPending ? "Mengirim..." : "Ajukan Izin Sakit"}
+              </Button>
           </div>
           </fieldset>
         </form>

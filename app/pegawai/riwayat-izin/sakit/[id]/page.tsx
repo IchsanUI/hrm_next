@@ -81,6 +81,7 @@ export default async function PegawaiSickLeaveDetailPage({
       : null,
     status: request.status,
     rejectionReason: request.rejectionReason,
+    lateSubmissionReason: request.lateSubmissionReason,
     approvedAt: request.approvedAt ? formatDateTime(request.approvedAt) : null,
     createdAt: formatDateTime(request.createdAt),
     isOwner,

@@ -10,6 +10,8 @@ import {
   IZIN_TYPES_WITH_CUTOFF,
   IZIN_TYPES_WITH_MONTHLY_LIMIT,
   IZIN_TYPES_ELIGIBLE_FOR_ATTENDANCE_TOGGLE,
+  IZIN_TYPES_WITH_NEXT_DAY_OPTION,
+  type LateSubmissionModeValue,
 } from "@/lib/izin-type-settings-constants"
 
 export type IzinTypeSettingState = { error?: string } | undefined
@@ -48,6 +50,17 @@ export async function updateIzinTypeSettingAction(
   if (rawLimit && !IZIN_TYPES_WITH_MONTHLY_LIMIT.has(leaveType)) {
     return { error: "Jenis izin ini tidak mendukung batas pengajuan per bulan." }
   }
+  // Perilaku setelah batas jam. Hanya bermakna kalau ada batas jam; tanpa batas
+  // jam dipaksa KUNCI (default) supaya tidak ada mode "menggantung".
+  const rawMode = String(formData.get("lateSubmissionMode") ?? "KUNCI")
+  if (!["KUNCI", "TANDAI_TERLAMBAT", "TANGGAL_BESOK"].includes(rawMode)) {
+    return { error: "Pilihan perilaku setelah batas jam tidak valid." }
+  }
+  if (rawMode === "TANGGAL_BESOK" && !IZIN_TYPES_WITH_NEXT_DAY_OPTION.has(leaveType)) {
+    return { error: "Opsi \"Hanya tanggal besok\" hanya untuk Izin Lembur dan Izin Sakit." }
+  }
+  const lateSubmissionMode: LateSubmissionModeValue = rawCutoff ? (rawMode as LateSubmissionModeValue) : "KUNCI"
+
   let submissionLimitPerMonth: number | null = null
   if (rawLimit) {
     const parsedLimit = Number(rawLimit)
@@ -74,10 +87,17 @@ export async function updateIzinTypeSettingAction(
       leaveType,
       isActive,
       submissionCutoffTime: rawCutoff || null,
+      lateSubmissionMode,
       submissionLimitPerMonth,
       reducesAttendanceAllowance,
     },
-    update: { isActive, submissionCutoffTime: rawCutoff || null, submissionLimitPerMonth, reducesAttendanceAllowance },
+    update: {
+      isActive,
+      submissionCutoffTime: rawCutoff || null,
+      lateSubmissionMode,
+      submissionLimitPerMonth,
+      reducesAttendanceAllowance,
+    },
   })
 
   await logActivity({
@@ -87,7 +107,7 @@ export async function updateIzinTypeSettingAction(
     entityType: "IzinTypeSetting",
     description: `${session.user.username} memperbarui pengaturan "${leaveTypeOption.label}" — status ${
       isActive ? "aktif" : "nonaktif"
-    }${rawCutoff ? `, batas jam pengajuan ${rawCutoff}` : ""}${
+    }${rawCutoff ? `, batas jam pengajuan ${rawCutoff} (setelah batas: ${lateSubmissionMode})` : ""}${
       submissionLimitPerMonth ? `, batas pengajuan ${submissionLimitPerMonth}x/bulan` : ""
     }${
       isEligibleForAttendanceToggle

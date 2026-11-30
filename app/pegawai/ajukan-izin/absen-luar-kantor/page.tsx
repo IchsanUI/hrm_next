@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { auth } from "@/auth"
 import { getIzinTypeBlockReason, redirectIfIzinTypeInactive } from "@/lib/izin-type-settings"
 import { Breadcrumb } from "@/components/breadcrumb"
+import { IzinFormWithHistory } from "@/components/izin-form-with-history"
 import { OffSiteAttendanceRequestForm } from "@/components/off-site-attendance-request-form"
 
 export default async function AjukanIzinAbsenLuarKantorPage() {
@@ -27,7 +28,9 @@ export default async function AjukanIzinAbsenLuarKantorPage() {
       <p className="mb-6 text-sm text-muted-foreground">
         Isi kalau Anda dinas/bekerja di luar kantor sehingga tidak bisa absen fingerprint.
       </p>
-      <OffSiteAttendanceRequestForm disabledReason={disabledReason} />
+      <IzinFormWithHistory employeeId={session.user.employeeId} kind="absen_luar_kantor">
+        <OffSiteAttendanceRequestForm disabledReason={disabledReason} />
+      </IzinFormWithHistory>
     </div>
   )
 }

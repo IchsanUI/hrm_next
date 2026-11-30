@@ -487,7 +487,7 @@ function LibraryFormDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !isPending && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
             {isNew ? "Tambah Dokumen" : editingPart ? `Ubah Bagian ${row!.partNumber}` : "Ubah Dokumen"}
@@ -1173,7 +1173,7 @@ function SettingsDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !isPending && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Pengaturan Perpustakaan</DialogTitle>
           <DialogDescription>

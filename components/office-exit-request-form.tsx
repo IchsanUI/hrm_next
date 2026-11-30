@@ -8,6 +8,8 @@ import {
   type OfficeExitFormState,
 } from "@/server/actions/office-exit"
 import { Button } from "@/components/ui/button"
+import { LateSubmissionField } from "@/components/late-submission-field"
+import type { LateSubmissionContext } from "@/lib/izin-type-settings-constants"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -20,8 +22,10 @@ const CATEGORY_OPTIONS = [
 
 export function OfficeExitRequestForm({
   disabledReason,
+  late,
 }: {
   disabledReason?: string | null
+  late?: LateSubmissionContext | null
 }) {
   const [state, formAction, isPending] = useActionState<OfficeExitFormState, FormData>(
     createOfficeExitRequestAction,
@@ -33,8 +37,8 @@ export function OfficeExitRequestForm({
   }, [state])
 
   return (
-    <Card className="max-w-xl">
-      <CardHeader>
+    <Card>
+      <CardHeader className="border-b">
         <CardTitle>Form Pengajuan Izin Meninggalkan Kantor</CardTitle>
         <CardDescription>
           Isi rencana keluar kantor Anda. Pengajuan akan dikirim ke Kepala
@@ -47,28 +51,30 @@ export function OfficeExitRequestForm({
             {disabledReason}
           </p>
         ) : null}
-        <form action={formAction} className="grid gap-4">
-          <fieldset disabled={!!disabledReason} className="grid gap-4">
-          <div className="grid gap-2">
-            <Label htmlFor="plannedExitTime">Rencana Jam Keluar</Label>
-            <Input id="plannedExitTime" name="plannedExitTime" type="time" required />
-          </div>
+        <form action={formAction} className="grid gap-5">
+          <fieldset disabled={!!disabledReason} className="grid gap-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-2">
+              <Label htmlFor="plannedExitTime">Rencana Jam Keluar</Label>
+              <Input id="plannedExitTime" name="plannedExitTime" type="time" required />
+            </div>
 
-          <div className="grid gap-2">
-            <Label>Kategori</Label>
-            <div className="flex gap-4">
-              {CATEGORY_OPTIONS.map((opt) => (
-                <label key={opt.value} className="flex items-center gap-1.5 text-sm">
-                  <input
-                    type="radio"
-                    name="category"
-                    value={opt.value}
-                    defaultChecked={opt.value === "PRIBADI"}
-                    required
-                  />
-                  {opt.label}
-                </label>
-              ))}
+            <div className="grid gap-2">
+              <Label>Kategori</Label>
+              <div className="flex gap-4">
+                {CATEGORY_OPTIONS.map((opt) => (
+                  <label key={opt.value} className="flex items-center gap-1.5 text-sm">
+                    <input
+                      type="radio"
+                      name="category"
+                      value={opt.value}
+                      defaultChecked={opt.value === "PRIBADI"}
+                      required
+                    />
+                    {opt.label}
+                  </label>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -82,13 +88,16 @@ export function OfficeExitRequestForm({
             />
           </div>
 
+          <LateSubmissionField late={late} />
+
           {state?.error ? (
             <p className="text-destructive text-sm">{state.error}</p>
           ) : null}
-          <div>
-            <Button type="submit" disabled={isPending || !!disabledReason}>
-              {isPending ? "Mengirim..." : "Ajukan Izin Meninggalkan Kantor"}
-            </Button>
+          <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-muted-foreground">Pengajuan diproses sesuai alur persetujuan yang berlaku.</p>
+              <Button className="shrink-0" type="submit" disabled={isPending || !!disabledReason}>
+                {isPending ? "Mengirim..." : "Ajukan Izin Meninggalkan Kantor"}
+              </Button>
           </div>
           </fieldset>
         </form>

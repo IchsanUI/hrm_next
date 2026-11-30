@@ -3,8 +3,9 @@ import { redirect } from "next/navigation"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { getDepartmentColleagues } from "@/lib/department-colleagues"
-import { getIzinTypeBlockReason, redirectIfIzinTypeInactive } from "@/lib/izin-type-settings"
+import { getIzinTypeBlockReason, getLateSubmissionContext, redirectIfIzinTypeInactive } from "@/lib/izin-type-settings"
 import { Breadcrumb } from "@/components/breadcrumb"
+import { IzinFormWithHistory } from "@/components/izin-form-with-history"
 import { SickLeaveRequestForm } from "@/components/sick-leave-request-form"
 
 export default async function AjukanIzinSakitPage() {
@@ -22,6 +23,7 @@ export default async function AjukanIzinSakitPage() {
     ? await getDepartmentColleagues(session.user.employeeId, employee.departmentId)
     : []
   const disabledReason = await getIzinTypeBlockReason("IZIN_SAKIT", session.user.employeeId)
+  const late = await getLateSubmissionContext("IZIN_SAKIT")
 
   return (
     <div>
@@ -36,7 +38,9 @@ export default async function AjukanIzinSakitPage() {
       <p className="mb-6 text-sm text-muted-foreground">
         Isi tanggal dan alasan sakit Anda.
       </p>
-      <SickLeaveRequestForm colleagues={colleagues} disabledReason={disabledReason} />
+      <IzinFormWithHistory employeeId={session.user.employeeId} kind="sakit">
+        <SickLeaveRequestForm colleagues={colleagues} disabledReason={disabledReason} late={late} />
+      </IzinFormWithHistory>
     </div>
   )
 }

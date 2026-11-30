@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma"
 import { logActivity } from "@/lib/activity-log"
 import { createNotification } from "@/lib/notifications"
 import { buildRequestPublicId } from "@/lib/request-public-id"
-import { getIzinTypeBlockReason } from "@/lib/izin-type-settings"
+import { getIzinTypeBlockReason, resolveLateSubmission } from "@/lib/izin-type-settings"
 import { findInvalidApproverIds } from "@/lib/approval-flow-guard"
 import {
   earlyLeaveRequestSchema,
@@ -36,6 +36,16 @@ export async function createEarlyLeaveRequestAction(
   const blockReason = await getIzinTypeBlockReason("IZIN_PULANG_CEPAT", session.user.employeeId)
   if (blockReason) {
     return { error: blockReason }
+  }
+
+  // Lewat batas jam harian: sesuai Pengaturan Izin, pengajuan ditandai terlambat
+  // (wajib alasan) atau dibatasi ke tanggal besok. Mode KUNCI sudah ditolak di atas.
+  const late = await resolveLateSubmission("IZIN_PULANG_CEPAT", {
+    lateReason: String(formData.get("lateReason") ?? ""),
+    requestedDate: null,
+  })
+  if ("error" in late) {
+    return { error: late.error }
   }
 
   const parsed = earlyLeaveRequestSchema.safeParse(Object.fromEntries(formData))
@@ -140,6 +150,8 @@ export async function createEarlyLeaveRequestAction(
       data: {
         publicId: buildRequestPublicId("PC", sequence),
         employeeId: employee.id,
+        lateSubmitted: late.lateSubmitted,
+        lateSubmissionReason: late.lateSubmissionReason,
         plannedLeaveTime: parsed.data.plannedLeaveTime,
         detail: parsed.data.detail,
         approverId,
@@ -167,7 +179,7 @@ export async function createEarlyLeaveRequestAction(
     await createNotification({
       userId: approverEmployee.user.id,
       title: "Pengajuan Izin Pulang Cepat Baru",
-      message: `${employee.fullName} mengajukan izin pulang cepat pukul ${parsed.data.plannedLeaveTime}.`,
+      message: `${employee.fullName} mengajukan izin pulang cepat pukul ${parsed.data.plannedLeaveTime}.${late.lateSubmitted ? " (diajukan terlambat)" : ""}`,
       link: "/admin/approval-center",
     })
   }

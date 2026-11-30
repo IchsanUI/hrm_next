@@ -92,8 +92,8 @@ export function CutiRequestForm({
   }, [startDate, endDate, holidays])
 
   return (
-    <Card className="max-w-xl">
-      <CardHeader>
+    <Card>
+      <CardHeader className="border-b">
         <CardTitle>Form Pengajuan Izin Cuti</CardTitle>
         <CardDescription>
           Isi tanggal dan alasan cuti Anda. Pengajuan lebih dari{" "}
@@ -131,10 +131,10 @@ export function CutiRequestForm({
           </div>
         )}
 
-        <form action={formAction} className="grid gap-4">
+        <form action={formAction} className="grid gap-5">
           <fieldset
             disabled={isFormDisabled}
-            className="grid gap-4 disabled:pointer-events-none disabled:opacity-50"
+            className="grid gap-5 disabled:pointer-events-none disabled:opacity-50"
           >
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
@@ -242,13 +242,14 @@ export function CutiRequestForm({
             <p className="text-destructive text-sm">{state.error}</p>
           ) : null}
           </fieldset>
-          <div>
-            <Button
-              type="submit"
-              disabled={isPending || isFormDisabled || (duration > 0 && exceedsBalance)}
-            >
-              {isPending ? "Mengirim..." : "Ajukan Izin Cuti"}
-            </Button>
+          <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-muted-foreground">Pengajuan diproses sesuai alur persetujuan yang berlaku.</p>
+              <Button className="shrink-0"
+                type="submit"
+                disabled={isPending || isFormDisabled || (duration > 0 && exceedsBalance)}
+              >
+                {isPending ? "Mengirim..." : "Ajukan Izin Cuti"}
+              </Button>
           </div>
         </form>
       </CardContent>

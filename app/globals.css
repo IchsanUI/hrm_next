@@ -4,6 +4,43 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Tema "Move Green": Tailwind blue/indigo -> hijau, sky -> ice (lihat palet di bawah). */
+@theme {
+  --color-blue-50: #f1f8f2;
+  --color-blue-100: #e1f1e4;
+  --color-blue-200: #cff1d2;
+  --color-blue-300: #a6ddb0;
+  --color-blue-400: #6fc584;
+  --color-blue-500: #3fa862;
+  --color-blue-600: #2a8650;
+  --color-blue-700: #1f6b41;
+  --color-blue-800: #165331;
+  --color-blue-900: #11442b;
+  --color-blue-950: #0f3b27;
+  --color-indigo-50: #f1f8f2;
+  --color-indigo-100: #e1f1e4;
+  --color-indigo-200: #cff1d2;
+  --color-indigo-300: #a6ddb0;
+  --color-indigo-400: #6fc584;
+  --color-indigo-500: #3fa862;
+  --color-indigo-600: #2a8650;
+  --color-indigo-700: #1f6b41;
+  --color-indigo-800: #165331;
+  --color-indigo-900: #11442b;
+  --color-indigo-950: #0f3b27;
+  --color-sky-50: #eefbfa;
+  --color-sky-100: #ddf7f5;
+  --color-sky-200: #bff2f0;
+  --color-sky-300: #8fe3e0;
+  --color-sky-400: #5ccfcb;
+  --color-sky-500: #2fb5b0;
+  --color-sky-600: #1f918f;
+  --color-sky-700: #1c7473;
+  --color-sky-800: #1b5b5b;
+  --color-sky-900: #194a4a;
+  --color-sky-950: #0e2f30;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -53,81 +90,82 @@
 
 :root {
   color-scheme: light;
-  --background: oklch(100% 0.00011 271.152);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(28.2% 0.091 267.935);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --background: #f7f9f7; /* Soft White */
+  --foreground: #10271d;
+  --card: #ffffff;
+  --card-foreground: #10271d;
+  --popover: #ffffff;
+  --popover-foreground: #10271d;
+  --primary: #0f3b27; /* Move Green */
+  --primary-foreground: #f7f9f7;
+  --secondary: #e8f1ea;
+  --secondary-foreground: #0f3b27;
+  --muted: #edf3ee;
+  --muted-foreground: #55705f;
+  --accent: #cff1d2; /* Mint */
+  --accent-foreground: #0f3b27;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  /* Palet kategorikal — urutan tetap (CVD-safe), jangan diacak/di-cycle
-     sendiri. Dipakai lib/dashboard-palette.ts buat chart & badge dashboard. */
-  --chart-1: #2a78d6; /* blue */
-  --chart-2: #008300; /* green */
-  --chart-3: #e87ba4; /* magenta */
-  --chart-4: #eda100; /* yellow */
-  --chart-5: #1baf7a; /* aqua */
-  --chart-6: #eb6834; /* orange */
-  --chart-7: #4a3aa7; /* violet */
-  --chart-8: #e34948; /* red */
+  --border: #d9e6dc;
+  --input: #d9e6dc;
+  --ring: #3fa862;
+  /* Palet kategorikal — urutan tetap, divalidasi (CVD, pita kecerahan,
+     kontras) terhadap permukaan kartu terang #fcfcfb dan gelap #0f3b27. Jangan
+     diacak/di-cycle sendiri. Dipakai lib/dashboard-palette.ts. */
+  --chart-1: #1f7a4a; /* green  */
+  --chart-2: #1a9c9c; /* teal   */
+  --chart-3: #a0642a; /* brown  */
+  --chart-4: #2a5fa8; /* blue   */
+  --chart-5: #6e9f00; /* lime   */
+  --chart-6: #6b4fc8; /* violet */
+  --chart-7: #d6457a; /* pink   */
+  --chart-8: #ff7036; /* orange */
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: #0f3b27;
+  --sidebar-foreground: #f7f9f7;
+  --sidebar-primary: #92ff5f; /* Signal Lime */
+  --sidebar-primary-foreground: #0f3b27;
+  --sidebar-accent: #1b5a3c;
+  --sidebar-accent-foreground: #f7f9f7;
+  --sidebar-border: rgb(255 255 255 / 12%);
+  --sidebar-ring: #92ff5f;
 }
 
 .dark {
   color-scheme: dark;
-  --background: oklch(0.19 0.02 260);
-  --foreground: oklch(0.95 0 0);
-  --card: oklch(0.26 0.02 260);
-  --card-foreground: oklch(0.95 0 0);
-  --popover: oklch(0.26 0.02 260);
-  --popover-foreground: oklch(0.95 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.3 0.02 260);
-  --secondary-foreground: oklch(0.95 0 0);
-  --muted: oklch(0.28 0.015 260);
-  --muted-foreground: oklch(0.72 0.01 260);
-  --accent: oklch(0.3 0.02 260);
-  --accent-foreground: oklch(0.95 0 0);
+  --background: #0a2217;
+  --foreground: #f7f9f7;
+  --card: #0f3b27; /* Move Green */
+  --card-foreground: #f7f9f7;
+  --popover: #0f3b27;
+  --popover-foreground: #f7f9f7;
+  --primary: #92ff5f; /* Signal Lime */
+  --primary-foreground: #0f3b27;
+  --secondary: #164a33;
+  --secondary-foreground: #f7f9f7;
+  --muted: #12392a;
+  --muted-foreground: #9db8a8;
+  --accent: #1b5a3c;
+  --accent-foreground: #f7f9f7;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.55 0.03 260);
-  --chart-1: #3987e5; /* blue */
-  --chart-2: #008300; /* green */
-  --chart-3: #d55181; /* magenta */
-  --chart-4: #c98500; /* yellow */
-  --chart-5: #199e70; /* aqua */
-  --chart-6: #d95926; /* orange */
-  --chart-7: #9085e9; /* violet */
-  --chart-8: #e66767; /* red */
-  --sidebar: oklch(0.16 0.03 260);
-  --sidebar-foreground: oklch(0.95 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.22 0.02 260);
-  --sidebar-accent-foreground: oklch(0.95 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.55 0.03 260);
+  --border: rgb(255 255 255 / 12%);
+  --input: rgb(255 255 255 / 15%);
+  --ring: rgb(146 255 95 / 60%);
+  --chart-1: #2fae68; /* green  */
+  --chart-2: #1fa8a8; /* teal   */
+  --chart-3: #b87c3a; /* brown  */
+  --chart-4: #4a86d8; /* blue   */
+  --chart-5: #6ba300; /* lime   */
+  --chart-6: #8672e0; /* violet */
+  --chart-7: #e0538a; /* pink   */
+  --chart-8: #e4682a; /* orange */
+  --sidebar: #071a11;
+  --sidebar-foreground: #f7f9f7;
+  --sidebar-primary: #92ff5f;
+  --sidebar-primary-foreground: #0f3b27;
+  --sidebar-accent: #12392a;
+  --sidebar-accent-foreground: #f7f9f7;
+  --sidebar-border: rgb(255 255 255 / 10%);
+  --sidebar-ring: #92ff5f;
 }
 
 @layer base {

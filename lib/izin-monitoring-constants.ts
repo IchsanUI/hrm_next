@@ -24,6 +24,11 @@ export type IzinHistoryRow = {
     | "tidak_absen"
   type: string
   date: string
+  // Tanggal pengajuan (yyyy-mm-dd, zona waktu server) — dipakai filter tanggal
+  // di panel riwayat samping form pengajuan.
+  createdAt?: string
+  // Diajukan setelah batas jam harian (lihat IzinTypeSetting.lateSubmissionMode).
+  lateSubmitted?: boolean
   summary: string
   status: "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "COMPLETED" | "REVISI"
   stepLabel: string
@@ -89,6 +94,8 @@ export type IzinMonitoringRow = {
   publicId: string
   kind: IzinHistoryRow["kind"]
   type: string
+  // Diajukan setelah batas jam harian.
+  lateSubmitted?: boolean
   employeeName: string
   employeeNumber: string
   departmentName: string
@@ -121,3 +128,20 @@ export const IZIN_MONITORING_KIND_OPTIONS: { value: IzinHistoryRow["kind"]; labe
   { value: "absen_luar_kantor", label: "Izin Absen Diluar Kantor" },
   { value: "tidak_absen", label: "Izin Tidak Absen Datang/Pulang" },
 ]
+
+// Segmen URL halaman detail per jenis izin: /{admin|pegawai}/riwayat-izin/{segmen}{publicId}
+export const IZIN_DETAIL_SEGMENT: Record<IzinHistoryRow["kind"], string> = {
+  lembur: "",
+  meninggalkan_kantor: "meninggalkan-kantor/",
+  pulang_cepat: "pulang-cepat/",
+  terlambat: "terlambat/",
+  sakit: "sakit/",
+  cuti: "cuti/",
+  cuti_bersalin: "cuti-bersalin/",
+  cuti_khusus: "cuti-khusus/",
+  dispensasi: "dispensasi/",
+  cuti_besar: "cuti-besar/",
+  cuti_diluar_tanggungan: "cuti-diluar-tanggungan/",
+  absen_luar_kantor: "absen-luar-kantor/",
+  tidak_absen: "tidak-absen/",
+}

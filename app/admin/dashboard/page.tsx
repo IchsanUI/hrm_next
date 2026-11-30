@@ -117,7 +117,7 @@ export default async function AdminDashboardPage() {
       value: employeeCount,
       href: "/admin/pegawai",
       icon: Users,
-      chip: "bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400",
+      chip: "bg-blue-50 text-blue-600 dark:bg-sky-500/10 dark:text-sky-400",
     },
     {
       label: "Total Bagian",
@@ -280,7 +280,7 @@ export default async function AdminDashboardPage() {
                 <CardDescription>Total per bulan, 6 bulan terakhir.</CardDescription>
               </CardHeader>
               <CardContent>
-                <MonthlyColumnChart rows={trend} accentColor="var(--chart-7)" />
+                <MonthlyColumnChart rows={trend} accentColor="var(--chart-6)" />
               </CardContent>
             </Card>
 
@@ -292,7 +292,7 @@ export default async function AdminDashboardPage() {
               <CardContent>
                 <HorizontalBarChart
                   rows={departmentDistribution}
-                  accentColor="var(--chart-5)"
+                  accentColor="var(--chart-2)"
                   emptyMessage="Belum ada data bagian."
                 />
               </CardContent>

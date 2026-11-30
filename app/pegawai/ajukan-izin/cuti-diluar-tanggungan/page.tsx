@@ -6,6 +6,7 @@ import { getDepartmentColleagues } from "@/lib/department-colleagues"
 import { tenureYears } from "@/lib/tenure"
 import { checkUnpaidLeaveEligibility } from "@/lib/validations/unpaid-leave"
 import { Breadcrumb } from "@/components/breadcrumb"
+import { IzinFormWithHistory } from "@/components/izin-form-with-history"
 import { UnpaidLeaveRequestForm } from "@/components/unpaid-leave-request-form"
 import { redirectIfIzinTypeInactive } from "@/lib/izin-type-settings"
 
@@ -40,11 +41,13 @@ export default async function AjukanIzinCutiDiluarTanggunganPage() {
       <p className="mb-6 text-sm text-muted-foreground">
         Maksimal 3 bulan, wajib diajukan minimal 1 bulan sebelum tanggal mulai.
       </p>
-      <UnpaidLeaveRequestForm
-        colleagues={colleagues}
-        tenureYears={tenureYearsNow}
-        eligibility={eligibility}
-      />
+      <IzinFormWithHistory employeeId={session.user.employeeId} kind="cuti_diluar_tanggungan">
+        <UnpaidLeaveRequestForm
+          colleagues={colleagues}
+          tenureYears={tenureYearsNow}
+          eligibility={eligibility}
+        />
+      </IzinFormWithHistory>
     </div>
   )
 }

@@ -17,6 +17,8 @@ type TurnstileRenderOptions = {
   size?: "normal" | "compact" | "flexible"
   appearance?: "always" | "execute" | "interaction-only"
   language?: string
+  callback?: (token: string) => void
+  "timeout-callback"?: () => void
   "error-callback"?: () => void
   "expired-callback"?: () => void
 }
@@ -43,7 +45,7 @@ const TURNSTILE_LOAD_TIMEOUT_MS = 10_000
 // widget-nya kadang "tidak muncul otomatis". Render eksplisit ngecek
 // window.turnstile langsung tiap kali komponen ini mount, jadi selalu
 // konsisten apa pun histori navigasinya.
-function TurnstileWidget() {
+function TurnstileWidget({ onVerifiedChange }: { onVerifiedChange: (verified: boolean) => void }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [loadFailed, setLoadFailed] = useState(false)
 
@@ -51,6 +53,9 @@ function TurnstileWidget() {
     let cancelled = false
     let widgetId: string | null = null
     const deadline = Date.now() + TURNSTILE_LOAD_TIMEOUT_MS
+    // Tanpa site key (mis. dev tanpa .env Turnstile) server melewati captcha,
+    // jadi tombol tidak boleh terkunci selamanya.
+    if (!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) onVerifiedChange(true)
 
     function tryRender() {
       if (cancelled || !containerRef.current) return
@@ -61,8 +66,21 @@ function TurnstileWidget() {
           size: "flexible",
           appearance: "always",
           language: "id",
-          "error-callback": () => setLoadFailed(true),
-          "expired-callback": () => setLoadFailed(true),
+          // Tombol Masuk baru aktif setelah Cloudflare selesai memverifikasi,
+          // supaya submit sebelum token siap (yang pasti ditolak server) tidak terjadi.
+          callback: () => {
+            setLoadFailed(false)
+            onVerifiedChange(true)
+          },
+          "error-callback": () => {
+            onVerifiedChange(false)
+            setLoadFailed(true)
+          },
+          "expired-callback": () => {
+            onVerifiedChange(false)
+            setLoadFailed(true)
+          },
+          "timeout-callback": () => onVerifiedChange(false),
         })
         return
       }
@@ -78,6 +96,7 @@ function TurnstileWidget() {
       cancelled = true
       if (widgetId && window.turnstile) window.turnstile.remove(widgetId)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return (
@@ -115,10 +134,12 @@ function OtpBoxes({
   value,
   onChange,
   disabled,
+  onComplete,
 }: {
   value: string
   onChange: (value: string) => void
   disabled?: boolean
+  onComplete?: () => void
 }) {
   const refs = useRef<Array<HTMLInputElement | null>>([])
   const digits = value.padEnd(6, " ").split("").slice(0, 6)
@@ -126,13 +147,16 @@ function OtpBoxes({
   function setDigit(index: number, char: string) {
     const next = digits.slice()
     next[index] = char || " "
-    onChange(next.join("").trimEnd())
+    const joined = next.join("").trimEnd()
+    onChange(joined)
+    return joined
   }
 
   function handleChange(index: number, raw: string) {
     const char = raw.replace(/\D/g, "").slice(-1)
-    setDigit(index, char)
+    const joined = setDigit(index, char)
     if (char && index < 5) refs.current[index + 1]?.focus()
+    if (joined.length === 6 && !joined.includes(" ")) onComplete?.()
   }
 
   function handleKeyDown(index: number, e: React.KeyboardEvent<HTMLInputElement>) {
@@ -147,6 +171,7 @@ function OtpBoxes({
     e.preventDefault()
     onChange(pasted)
     refs.current[Math.min(pasted.length, 5)]?.focus()
+    if (pasted.length === 6) onComplete?.()
   }
 
   return (
@@ -184,6 +209,8 @@ export function LoginForm() {
   const [totp, setTotp] = useState("")
   const [useRecoveryCode, setUseRecoveryCode] = useState(false)
   const [recoveryCode, setRecoveryCode] = useState("")
+  const [humanVerified, setHumanVerified] = useState(false)
+  const otpFormRef = useRef<HTMLFormElement>(null)
   const wasPending = useRef(false)
 
   const step1Error =
@@ -268,10 +295,10 @@ export function LoginForm() {
               disabled={twoFactorOpen}
             />
           </div>
-          <TurnstileWidget />
+          <TurnstileWidget onVerifiedChange={setHumanVerified} />
           {step1Error ? <p className="text-destructive text-sm">{step1Error}</p> : null}
-          <Button type="submit" className="w-full" disabled={isPending || twoFactorOpen}>
-            {isPending && !twoFactorOpen ? "Memproses..." : "Masuk"}
+          <Button type="submit" className="w-full" disabled={isPending || twoFactorOpen || !humanVerified}>
+            {isPending && !twoFactorOpen ? "Memproses..." : humanVerified ? "Masuk" : "Menunggu verifikasi…"}
           </Button>
         </form>
       </div>
@@ -291,7 +318,7 @@ export function LoginForm() {
             </p>
           </div>
 
-          <form action={formAction} className="grid gap-4">
+          <form ref={otpFormRef} action={formAction} className="grid gap-4">
             {/* Hidden — username/password sudah divalidasi di step 1, ikut
                 terkirim lagi di sini karena authorize() perlu keduanya lagi
                 untuk mem-verifikasi ulang password + kode 2FA sekaligus. */}
@@ -308,7 +335,13 @@ export function LoginForm() {
               />
             ) : (
               <>
-                <OtpBoxes value={totp} onChange={setTotp} disabled={isPending} />
+                <OtpBoxes
+                  value={totp}
+                  onChange={setTotp}
+                  disabled={isPending}
+                  // Digit ke-6 terisi → langsung verifikasi tanpa klik tombol.
+                  onComplete={() => setTimeout(() => otpFormRef.current?.requestSubmit(), 0)}
+                />
                 <input type="hidden" name="totp" value={totp} />
               </>
             )}

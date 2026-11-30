@@ -7,6 +7,10 @@ function formatDate(date: Date) {
   return date.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })
 }
 
+function toDateValue(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+}
+
 const OFFICE_EXIT_CATEGORY_LABEL: Record<string, string> = {
   PRIBADI: "Urusan Pribadi",
   DINAS: "Urusan Dinas",
@@ -155,6 +159,7 @@ export async function getIzinHistoryRows(
         id: r.id,
         publicId: r.publicId,
         kind: "lembur",
+        lateSubmitted: r.lateSubmitted,
         type: "Izin Lembur",
         date: formatDate(r.date),
         summary: r.task,
@@ -175,6 +180,7 @@ export async function getIzinHistoryRows(
         id: r.id,
         publicId: r.publicId,
         kind: "meninggalkan_kantor",
+        lateSubmitted: r.lateSubmitted,
         type: "Izin Meninggalkan Kantor",
         date: formatDate(r.createdAt),
         summary: `${OFFICE_EXIT_CATEGORY_LABEL[r.category]} — keluar pukul ${r.plannedExitTime}`,
@@ -192,6 +198,7 @@ export async function getIzinHistoryRows(
         id: r.id,
         publicId: r.publicId,
         kind: "pulang_cepat",
+        lateSubmitted: r.lateSubmitted,
         type: "Izin Pulang Cepat",
         date: formatDate(r.createdAt),
         summary: `Pulang pukul ${r.plannedLeaveTime} — ${r.detail}`,
@@ -209,6 +216,7 @@ export async function getIzinHistoryRows(
         id: r.id,
         publicId: r.publicId,
         kind: "terlambat",
+        lateSubmitted: r.lateSubmitted,
         type: "Izin Terlambat",
         date: formatDate(r.createdAt),
         summary: r.reason,
@@ -230,6 +238,7 @@ export async function getIzinHistoryRows(
         id: r.id,
         publicId: r.publicId,
         kind: "sakit",
+        lateSubmitted: r.lateSubmitted,
         type: "Izin Sakit",
         date: `${formatDate(r.startDate)} — ${formatDate(r.endDate)}`,
         summary: r.reason,
@@ -389,6 +398,8 @@ export async function getIzinHistoryRows(
       kind: row.kind,
       type: row.type,
       date: row.date,
+      createdAt: toDateValue(row.sortAt),
+      lateSubmitted: row.lateSubmitted,
       summary: row.summary,
       status: row.status,
       stepLabel: row.stepLabel,

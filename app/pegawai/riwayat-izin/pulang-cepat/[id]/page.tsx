@@ -67,6 +67,7 @@ export default async function PegawaiEarlyLeaveDetailPage({
     detail: request.detail,
     status: request.status,
     rejectionReason: request.rejectionReason,
+    lateSubmissionReason: request.lateSubmissionReason,
     approvedAt: request.approvedAt ? formatDateTime(request.approvedAt) : null,
     actionUnlockedAt: request.actionUnlockedAt ? formatDateTime(request.actionUnlockedAt) : null,
     createdAt: formatDateTime(request.createdAt),

@@ -743,6 +743,10 @@ model OvertimeRequest {
   resultDescription String?   @db.Text // Deskripsi hasil lembur
   completedAt       DateTime?
 
+  // Diajukan setelah batas jam harian (lihat IzinTypeSetting.lateSubmissionMode).
+  lateSubmitted        Boolean @default(false)
+  lateSubmissionReason String? @db.Text
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -828,6 +832,10 @@ model OfficeExitRequest {
   approverId      Int? // approver step yang sedang aktif — denormalized untuk tampilan cepat
   approvedAt      DateTime?
   rejectionReason String?          @db.Text
+
+  // Diajukan setelah batas jam harian (lihat IzinTypeSetting.lateSubmissionMode).
+  lateSubmitted        Boolean @default(false)
+  lateSubmissionReason String? @db.Text
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1015,6 +1023,10 @@ model EarlyLeaveRequest {
   rejectionReason  String?          @db.Text
   actionUnlockedAt DateTime? // pegawai diperbolehkan pulang cepat sejak waktu ini
 
+  // Diajukan setelah batas jam harian (lihat IzinTypeSetting.lateSubmissionMode).
+  lateSubmitted        Boolean @default(false)
+  lateSubmissionReason String? @db.Text
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1089,6 +1101,10 @@ model LateArrivalRequest {
   // cetak PDF supaya jelas kalau datanya dikoreksi, bukan konfirmasi mandiri.
   arrivalConfirmedByAdmin   String?
   arrivalConfirmedByAdminAt DateTime?
+
+  // Diajukan setelah batas jam harian (lihat IzinTypeSetting.lateSubmissionMode).
+  lateSubmitted        Boolean @default(false)
+  lateSubmissionReason String? @db.Text
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1170,6 +1186,10 @@ model SickLeaveRequest {
   approverId      Int? // approver step yang sedang aktif — denormalized untuk tampilan cepat
   approvedAt      DateTime?
   rejectionReason String?         @db.Text
+
+  // Diajukan setelah batas jam harian (lihat IzinTypeSetting.lateSubmissionMode).
+  lateSubmitted        Boolean @default(false)
+  lateSubmissionReason String? @db.Text
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1838,6 +1858,15 @@ model NationalHoliday {
 // `leaveType`) — di luar urutan approver yang sudah diatur lewat
 // ApprovalFlow. Baris yang belum pernah diatur admin dianggap
 // isActive=true & submissionCutoffTime=null (lihat lib/izin-type-settings.ts).
+// Perilaku pengajuan yang melewati batas jam harian (IzinTypeSetting.submissionCutoffTime).
+// KUNCI: ditolak. TANDAI_TERLAMBAT: tetap diterima, ditandai "Diajukan Terlambat"
+// + wajib alasan. TANGGAL_BESOK: hanya tanggal mulai besok dst (hanya Lembur & Sakit).
+enum LateSubmissionMode {
+  KUNCI
+  TANDAI_TERLAMBAT
+  TANGGAL_BESOK
+}
+
 model IzinTypeSetting {
   id        Int    @id @default(autoincrement())
   leaveType String @unique
@@ -1848,6 +1877,9 @@ model IzinTypeSetting {
   // same-day (Lembur, Meninggalkan Kantor, Sakit, Pulang Cepat, Terlambat).
   // null = tidak ada batas jam.
   submissionCutoffTime String? @db.VarChar(5)
+
+  // Apa yang terjadi kalau pengajuan masuk SETELAH submissionCutoffTime.
+  lateSubmissionMode LateSubmissionMode @default(KUNCI)
 
   // Batas berapa kali TIPE IZIN INI boleh diajukan pegawai yang sama dalam
   // satu bulan kalender (dihitung dari createdAt pengajuan, bukan tanggal
@@ -3407,16 +3439,19 @@ model LoginSettings {
 // childEmployeeIds = pegawai TANPA atasan internal yang dibawahi node ini
 // (mis. Bupati → Direktur Utama). Lihat lib/org-tree.ts.
 model OrgExternalNode {
-  id               Int      @id @default(autoincrement())
-  name             String   @db.VarChar(150)
-  title            String   @db.VarChar(150)
-  organization     String?  @db.VarChar(150)
-  parentExternalId Int?
-  parentEmployeeId Int?
-  childEmployeeIds Json     @default("[]")
-  sortOrder        Int      @default(0)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id                    Int      @id @default(autoincrement())
+  name                  String   @db.VarChar(150)
+  title                 String   @db.VarChar(150)
+  organization          String?  @db.VarChar(150)
+  parentExternalId      Int?
+  parentEmployeeId      Int?
+  childEmployeeIds      Json     @default("[]")
+  // Garis koordinasi (putus-putus) ke node lain, mis. Dewan Pengawas → Direksi.
+  // Format kunci node bagan: "e-12" (pegawai) atau "x-3" (pihak luar); null = tidak ada.
+  coordinationTargetKey String?  @db.VarChar(20)
+  sortOrder             Int      @default(0)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
 
   parentExternal OrgExternalNode?  @relation("OrgExternalTree", fields: [parentExternalId], references: [id], onDelete: SetNull)
   childExternals OrgExternalNode[] @relation("OrgExternalTree")

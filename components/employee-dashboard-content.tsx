@@ -123,7 +123,7 @@ export async function EmployeeDashboardContent() {
       label: "Sisa Cuti Tahun Ini",
       value: `${leaveBalance.remaining} hari`,
       icon: CalendarDays,
-      chip: "bg-white/10 text-blue-300",
+      chip: "bg-white/10 text-sky-300",
     },
     {
       label: "Menunggu Approval",
@@ -160,7 +160,7 @@ export async function EmployeeDashboardContent() {
           statistik bersusun (1/3 lebar); di mobile keduanya ditumpuk. */}
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="relative overflow-hidden border-0 bg-blue-950 py-0 text-white shadow-lg shadow-blue-950/20 lg:col-span-2">
-          <div className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-blue-400/20 blur-3xl" />
+          <div className="pointer-events-none absolute -top-16 -right-16 size-48 rounded-full bg-sky-400/20 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-20 -left-10 size-40 rounded-full bg-sky-400/10 blur-3xl" />
           <CardContent className="relative flex h-full flex-col justify-between gap-5 p-5">
             <div className="flex items-start justify-between gap-3">

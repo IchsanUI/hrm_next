@@ -21,12 +21,17 @@ async function requireOrgManager() {
 }
 
 const inputSchema = z.object({
-  name: z.string().trim().min(2, "Nama minimal 2 karakter.").max(150),
+  // Nama boleh kosong = jabatan yang belum terisi (kotak kosong di bagan).
+  name: z.string().trim().max(150),
   title: z.string().trim().min(2, "Jabatan minimal 2 karakter.").max(150),
   organization: z.string().trim().max(150).nullable(),
   parentType: z.enum(["none", "external", "employee"]),
   parentId: z.number().int().positive().nullable(),
   childEmployeeIds: z.array(z.number().int().positive()).max(50),
+  coordinationTargetKey: z
+    .string()
+    .regex(/^[ex]-\d{1,9}$/, "Tujuan garis koordinasi tidak valid.")
+    .nullable(),
   sortOrder: z.number().int().min(0).max(999),
 })
 
@@ -51,6 +56,12 @@ export async function saveOrgExternalAction(id: number | null, input: OrgExterna
   }
   if (v.parentType === "employee" && !employeeIds.has(v.parentId!)) return { error: "Pegawai induk tidak ditemukan." }
   if (v.childEmployeeIds.some((eid) => !employeeIds.has(eid))) return { error: "Ada pegawai yang tidak ditemukan." }
+  if (v.coordinationTargetKey) {
+    const targetId = Number(v.coordinationTargetKey.slice(2))
+    const kind = v.coordinationTargetKey[0]
+    const exists = kind === "e" ? employeeIds.has(targetId) : externals.some((x) => x.id === targetId)
+    if (!exists || (kind === "x" && targetId === id)) return { error: "Tujuan garis koordinasi tidak ditemukan." }
+  }
 
   // Simulasikan struktur sesudah disimpan untuk menolak posisi yang berputar
   // (mis. Bupati membawahi Direktur Utama tetapi diletakkan di bawahnya).
@@ -62,6 +73,7 @@ export async function saveOrgExternalAction(id: number | null, input: OrgExterna
     parentExternalId: v.parentType === "external" ? v.parentId : null,
     parentEmployeeId: v.parentType === "employee" ? v.parentId : null,
     childEmployeeIds: [...new Set(v.childEmployeeIds)],
+    coordinationTargetKey: v.coordinationTargetKey,
     sortOrder: v.sortOrder,
   }
   const simulated: OrgTreeExternal[] = [
@@ -90,6 +102,7 @@ export async function saveOrgExternalAction(id: number | null, input: OrgExterna
     parentExternalId: candidate.parentExternalId,
     parentEmployeeId: candidate.parentEmployeeId,
     childEmployeeIds: candidate.childEmployeeIds,
+    coordinationTargetKey: v.coordinationTargetKey,
     sortOrder: v.sortOrder,
   }
   if (id === null) await prisma.orgExternalNode.create({ data })
@@ -101,7 +114,7 @@ export async function saveOrgExternalAction(id: number | null, input: OrgExterna
     username: user.username,
     action: id === null ? "CREATE" : "UPDATE",
     entityType: "OrgExternalNode",
-    description: `${user.username} ${id === null ? "menambahkan" : "mengubah"} pihak luar di Struktur Organisasi: ${v.name} (${v.title})${childNames.length ? `, membawahi ${childNames.join(", ")}` : ""}.`,
+    description: `${user.username} ${id === null ? "menambahkan" : "mengubah"} pihak luar di Struktur Organisasi: ${v.name || "(jabatan kosong)"} (${v.title})${childNames.length ? `, membawahi ${childNames.join(", ")}` : ""}.`,
   })
   revalidatePath("/admin/struktur-organisasi")
   return { success: true }

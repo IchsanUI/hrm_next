@@ -20,6 +20,7 @@ export type OrgExternalRow = {
   parentExternalId: number | null
   parentEmployeeId: number | null
   childEmployeeIds: number[]
+  coordinationTargetKey: string | null
   sortOrder: number
 }
 
@@ -39,7 +40,7 @@ export function OrgExternalManager({
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<OrgExternalRow | "new" | null>(null)
   const employeeName = new Map(employees.map((e) => [e.id, e.label]))
-  const externalName = new Map(externals.map((x) => [x.id, x.name]))
+  const externalName = new Map(externals.map((x) => [x.id, x.name || x.title]))
 
   function positionLabel(x: OrgExternalRow) {
     if (x.parentExternalId) return `di bawah ${externalName.get(x.parentExternalId) ?? "pihak luar"}`
@@ -69,8 +70,8 @@ export function OrgExternalManager({
               <DialogHeader>
                 <DialogTitle>Pihak di Luar Kepegawaian</DialogTitle>
                 <DialogDescription>
-                  Orang yang ikut tampil di bagan tetapi bukan pegawai, mis. Bupati selaku pemilik, Dewan Pengawas, atau
-                  konsultan. Tampil dengan kotak garis putus-putus.
+                  Pihak yang ikut tampil di bagan tetapi bukan pegawai, mis. Bupati, Ketua dan Anggota Dewan Pengawas.
+                  Nama boleh dikosongkan untuk jabatan yang belum terisi. Tampil dengan label merah.
                 </DialogDescription>
               </DialogHeader>
               {externals.length ? (
@@ -124,7 +125,7 @@ function ExternalItem({
         <Building2 className="size-4" />
       </span>
       <div className="min-w-0 flex-1 text-sm">
-        <p className="font-medium">{row.name}</p>
+        <p className="font-medium">{row.name || <span className="italic text-muted-foreground">(Jabatan kosong)</span>}</p>
         <p className="text-xs text-muted-foreground">
           {row.title}
           {row.organization ? ` · ${row.organization}` : ""}
@@ -158,7 +159,7 @@ function ExternalItem({
         </div>
       ) : (
         <div className="flex shrink-0 gap-1">
-          <Button size="icon-sm" variant="outline" onClick={onEdit} aria-label={`Ubah ${row.name}`}>
+          <Button size="icon-sm" variant="outline" onClick={onEdit} aria-label={`Ubah ${row.name || row.title}`}>
             <Pencil className="size-4" />
           </Button>
           <Button
@@ -166,7 +167,7 @@ function ExternalItem({
             variant="outline"
             className="text-destructive hover:text-destructive"
             onClick={() => setConfirm(true)}
-            aria-label={`Hapus ${row.name}`}
+            aria-label={`Hapus ${row.name || row.title}`}
           >
             <Trash2 className="size-4" />
           </Button>
@@ -195,6 +196,7 @@ function ExternalForm({
     row?.parentExternalId ? `x-${row.parentExternalId}` : row?.parentEmployeeId ? `e-${row.parentEmployeeId}` : "none"
   )
   const [children, setChildren] = useState<number[]>(row?.childEmployeeIds ?? [])
+  const [coordination, setCoordination] = useState(row?.coordinationTargetKey ?? "none")
   const [sortOrder, setSortOrder] = useState(String(row?.sortOrder ?? 0))
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -213,6 +215,7 @@ function ExternalForm({
       parentType: parent === "none" ? "none" : kind === "x" ? "external" : "employee",
       parentId: parent === "none" ? null : Number(idStr),
       childEmployeeIds: children,
+      coordinationTargetKey: coordination === "none" ? null : coordination,
       sortOrder: Math.max(0, Math.min(999, Number(sortOrder) || 0)),
     }
     startTransition(async () => {
@@ -233,7 +236,9 @@ function ExternalForm({
       <div className="grid gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-1.5">
-            <Label htmlFor="ext-name">Nama</Label>
+            <Label htmlFor="ext-name">
+              Nama <span className="font-normal text-muted-foreground">(kosongkan bila jabatan belum terisi)</span>
+            </Label>
             <Input id="ext-name" value={name} maxLength={150} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="grid gap-1.5">
@@ -270,7 +275,7 @@ function ExternalForm({
                   .filter((x) => x.id !== row?.id)
                   .map((x) => (
                     <option key={x.id} value={`x-${x.id}`}>
-                      {x.name} — {x.title}
+                      {x.name ? `${x.name} — ${x.title}` : x.title}
                     </option>
                   ))}
               </optgroup>
@@ -310,13 +315,44 @@ function ExternalForm({
           </div>
         </div>
 
+        <div className="grid gap-1.5">
+          <Label htmlFor="ext-coord">
+            Garis koordinasi ke <span className="font-normal text-muted-foreground">(opsional)</span>
+          </Label>
+          <select id="ext-coord" value={coordination} onChange={(e) => setCoordination(e.target.value)} className={selectClass}>
+            <option value="none">Tidak ada</option>
+            {externals.filter((x) => x.id !== row?.id).length ? (
+              <optgroup label="Pihak luar">
+                {externals
+                  .filter((x) => x.id !== row?.id)
+                  .map((x) => (
+                    <option key={x.id} value={`x-${x.id}`}>
+                      {x.name ? `${x.name} — ${x.title}` : x.title}
+                    </option>
+                  ))}
+              </optgroup>
+            ) : null}
+            <optgroup label="Pegawai">
+              {employees.map((e) => (
+                <option key={e.id} value={`e-${e.id}`}>
+                  {e.label}
+                </option>
+              ))}
+            </optgroup>
+          </select>
+          <p className="text-xs text-muted-foreground">
+            Digambar sebagai garis putus-putus di samping bagan, mis. Dewan Pengawas ke Direktur Utama. Berbeda dari
+            garis struktural (atasan-bawahan).
+          </p>
+        </div>
+
         {error ? <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p> : null}
       </div>
       <DialogFooter>
         <Button variant="outline" onClick={onDone} disabled={isPending}>
           Kembali
         </Button>
-        <Button onClick={save} disabled={isPending || name.trim().length < 2 || title.trim().length < 2}>
+        <Button onClick={save} disabled={isPending || title.trim().length < 2}>
           {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
           Simpan
         </Button>

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Download, Loader2, Maximize2, Moon, Sun, ZoomIn, ZoomOut } from "lucide-react"
+import { Download, Landmark, Loader2, Maximize2, Moon, Sun, ZoomIn, ZoomOut } from "lucide-react"
 import { toast } from "sonner"
 
 import type { OrgTreeNode } from "@/lib/org-tree"
@@ -14,88 +14,164 @@ import { Button } from "@/components/ui/button"
 // tampil di layar. Font memakai keluarga sistem (Arial/Helvetica) karena web
 // font tidak ikut termuat saat SVG dirender ke canvas untuk diekspor.
 
-const NODE_W = 216
-const NODE_H = 88
-const H_GAP = 20
-const V_GAP = 56
-const PAD = 32
-const HEADER_H = 84
-const LEGEND_H = 36
+const NODE_W = 204
+const H_GAP = 18
+const V_GAP = 46
+const PAD = 40
+const HEADER_H = 112
+const LEGEND_H = 40
+const LABEL_LINE_H = 9.5
+const NAME_LINE_H = 15
 const FONT = "Arial, Helvetica, sans-serif"
 
-type ChartTheme = "terang" | "gelap"
+type ChartTheme = "terang" | "gelap" | "resmi"
+
+// Warna label per tingkat: Pihak Luar merah, Direksi biru, selebihnya kuning
+// (mengikuti bagan resmi SK Direksi). `on` = warna teks di atas label.
+const TIER = {
+  "Pihak Luar": { bg: "#c8102e", on: "#ffffff" },
+  Direksi: { bg: "#2563eb", on: "#ffffff" },
+  Manager: { bg: "#ffd60a", on: "#1a1a1a" },
+  Supervisor: { bg: "#ffd60a", on: "#1a1a1a" },
+  Staff: { bg: "#ffd60a", on: "#1a1a1a" },
+} as const
 
 const PALETTE = {
   terang: {
     bg: "#ffffff",
     nodeFill: "#ffffff",
-    nodeStroke: "#d6dae3",
-    externalFill: "#faf5ff",
+    nodeStroke: "#cbd5e1",
     name: "#0f172a",
     text: "#334155",
     muted: "#64748b",
-    edge: "#94a3b8",
+    edge: "#64748b",
+    coordination: "#ca8a04",
     title: "#0f172a",
     subtitle: "#475569",
-    level: { Direksi: "#1e2a5a", Manager: "#059669", Supervisor: "#2563eb", Staff: "#94a3b8", "Pihak Luar": "#7c3aed" },
+    legendFill: "#f1f5f9",
+    legendText: "#0f172a",
   },
   gelap: {
     bg: "#0b1120",
     nodeFill: "#151e32",
     nodeStroke: "#2a3550",
-    externalFill: "#1f1638",
     name: "#f1f5f9",
     text: "#cbd5e1",
     muted: "#94a3b8",
-    edge: "#475569",
+    edge: "#64748b",
+    coordination: "#facc15",
     title: "#f8fafc",
     subtitle: "#94a3b8",
-    level: { Direksi: "#60a5fa", Manager: "#34d399", Supervisor: "#38bdf8", Staff: "#94a3b8", "Pihak Luar": "#a78bfa" },
+    legendFill: "#151e32",
+    legendText: "#f1f5f9",
+  },
+  // Gaya bagan resmi: latar biru tua, kotak putih, garis putih.
+  resmi: {
+    bg: "#0c1275",
+    nodeFill: "#ffffff",
+    nodeStroke: "#ffffff",
+    name: "#0c1275",
+    text: "#1e293b",
+    muted: "#475569",
+    edge: "#ffffff",
+    coordination: "#ffd60a",
+    title: "#ffffff",
+    subtitle: "#c7d2fe",
+    legendFill: "#1a22a0",
+    legendText: "#ffffff",
   },
 } as const
 
 type Palette = (typeof PALETTE)[ChartTheme]
 const LEVELS = ["Pihak Luar", "Direksi", "Manager", "Supervisor", "Staff"] as const
-const levelColor = (palette: Palette, level: string) =>
-  palette.level[level as keyof Palette["level"]] ?? palette.level.Staff
+const tier = (level: string) => TIER[level as keyof typeof TIER] ?? TIER.Staff
 const THEME_KEY = "hris:org-chart-theme"
+const THEMES: { value: ChartTheme; label: string; icon: typeof Sun }[] = [
+  { value: "terang", label: "Terang", icon: Sun },
+  { value: "gelap", label: "Gelap", icon: Moon },
+  { value: "resmi", label: "Resmi", icon: Landmark },
+]
 
-type Placed = { node: OrgTreeNode; x: number; y: number; level: string }
+type Placed = { node: OrgTreeNode; x: number; y: number; w: number; h: number; level: string; labelLines: string[]; nameLines: string[] }
 type Edge = { from: Placed; to: Placed }
 
-// Tata letak pohon sederhana: lebar subtree = max(lebar kotak, total lebar
-// anak + jarak); induk diletakkan di tengah anak-anaknya.
+// Pegawai berjabatan sama dan sama-sama tanpa bawahan di bawah induk yang sama
+// digabung dalam satu kotak (mis. beberapa "AO Pusat"), seperti bagan resmi.
+function groupLeafSiblings(nodes: OrgTreeNode[]): OrgTreeNode[] {
+  const walked = nodes.map((n) => ({ ...n, children: groupLeafSiblings(n.children) }))
+  const leaves = new Map<string, OrgTreeNode[]>()
+  for (const n of walked) {
+    if (n.kind === "employee" && n.children.length === 0) {
+      const list = leaves.get(n.positionName) ?? []
+      list.push(n)
+      leaves.set(n.positionName, list)
+    }
+  }
+  const merged = new Set<string>()
+  const result: OrgTreeNode[] = []
+  for (const n of walked) {
+    const group = n.kind === "employee" && n.children.length === 0 ? leaves.get(n.positionName) : undefined
+    if (!group || group.length < 2) {
+      result.push(n)
+      continue
+    }
+    if (merged.has(n.positionName)) continue
+    merged.add(n.positionName)
+    const sorted = [...group].sort((x, y) => x.fullName.localeCompare(y.fullName))
+    result.push({ ...sorted[0], key: `g-${sorted[0].key}`, fullName: "", members: sorted.map((m) => m.fullName), isHead: false })
+  }
+  return result
+}
+
+function measure(n: OrgTreeNode, level: string) {
+  const labelLines = wrap(n.positionName.toUpperCase(), 36, 2)
+  const nameLines = n.members ? n.members : n.fullName ? wrap(n.fullName, 24, 2) : []
+  const labelH = 9 + labelLines.length * LABEL_LINE_H
+  const nameH = nameLines.length ? 12 + nameLines.length * NAME_LINE_H : 26 // kotak kosong = jabatan belum terisi
+  return { labelLines, nameLines, w: NODE_W, h: Math.max(44, labelH + nameH), level }
+}
+
+// Tata letak pohon: lebar subtree = max(lebar kotak, total lebar anak + jarak);
+// induk di tengah anak-anaknya. Tinggi tiap baris = kotak tertinggi di kedalaman itu.
 function layout(roots: OrgTreeNode[]) {
+  const grouped = groupLeafSiblings(roots)
   const widthCache = new Map<string, number>()
   function subtreeWidth(n: OrgTreeNode): number {
     const cached = widthCache.get(n.key)
     if (cached !== undefined) return cached
     const childrenWidth =
-      n.children.length === 0
-        ? 0
-        : n.children.reduce((s, c) => s + subtreeWidth(c), 0) + H_GAP * (n.children.length - 1)
+      n.children.length === 0 ? 0 : n.children.reduce((sum, c) => sum + subtreeWidth(c), 0) + H_GAP * (n.children.length - 1)
     const w = Math.max(NODE_W, childrenWidth)
     widthCache.set(n.key, w)
     return w
   }
 
+  const rowHeight: number[] = []
+  const metrics = new Map<string, ReturnType<typeof measure>>()
+  function collect(n: OrgTreeNode, depth: number) {
+    const m = measure(n, getLevelInfo(n.positionName, n.kind).label)
+    metrics.set(n.key, m)
+    rowHeight[depth] = Math.max(rowHeight[depth] ?? 0, m.h)
+    n.children.forEach((c) => collect(c, depth + 1))
+  }
+  grouped.forEach((r) => collect(r, 0))
+  const rowTop: number[] = []
+  let y = HEADER_H
+  rowHeight.forEach((h, d) => {
+    rowTop[d] = y
+    y += h + V_GAP
+  })
+
   const placed: Placed[] = []
   const edges: Edge[] = []
-  let maxDepth = 0
 
   function place(n: OrgTreeNode, left: number, depth: number, parent: Placed | null) {
-    maxDepth = Math.max(maxDepth, depth)
     const w = subtreeWidth(n)
-    const p: Placed = {
-      node: n,
-      x: left + (w - NODE_W) / 2,
-      y: HEADER_H + depth * (NODE_H + V_GAP),
-      level: getLevelInfo(n.positionName, n.kind).label,
-    }
+    const m = metrics.get(n.key)!
+    const p: Placed = { node: n, x: left + (w - NODE_W) / 2, y: rowTop[depth], ...m }
     placed.push(p)
     if (parent) edges.push({ from: parent, to: p })
-
-    const childrenWidth = n.children.reduce((s, c) => s + subtreeWidth(c), 0) + H_GAP * Math.max(0, n.children.length - 1)
+    const childrenWidth = n.children.reduce((sum, c) => sum + subtreeWidth(c), 0) + H_GAP * Math.max(0, n.children.length - 1)
     let cursor = left + (w - childrenWidth) / 2
     for (const c of n.children) {
       place(c, cursor, depth + 1, p)
@@ -104,13 +180,13 @@ function layout(roots: OrgTreeNode[]) {
   }
 
   let cursor = PAD
-  for (const r of roots) {
+  for (const r of grouped) {
     place(r, cursor, 0, null)
     cursor += subtreeWidth(r) + H_GAP * 2
   }
 
-  const width = Math.max(cursor - H_GAP * 2 + PAD, 480)
-  const height = HEADER_H + (maxDepth + 1) * (NODE_H + V_GAP) - V_GAP + LEGEND_H + PAD
+  const width = Math.max(cursor - H_GAP * 2 + PAD, 900)
+  const height = y - V_GAP + LEGEND_H + PAD
   return { placed, edges, width, height }
 }
 
@@ -140,67 +216,56 @@ function wrap(text: string, maxChars: number, maxLines: number) {
   return lines
 }
 
-function truncate(text: string, maxChars: number) {
-  return text.length > maxChars ? `${text.slice(0, maxChars - 1).trimEnd()}…` : text
-}
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/)
-  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase()
-}
-
 function NodeBox({ p, palette }: { p: Placed; palette: Palette }) {
-  const color = levelColor(palette, p.level)
-  const external = p.node.kind === "external"
-  const positionLines = wrap(p.node.positionName, 30, 2)
+  const t = tier(p.level)
+  const labelH = 9 + p.labelLines.length * LABEL_LINE_H
+  const multi = !!p.node.members
   return (
     <g transform={`translate(${p.x}, ${p.y})`}>
-      <title>{[p.node.fullName, p.node.positionName, p.node.departmentName].filter(Boolean).join("\n")}</title>
+      <title>
+        {[p.node.members ? p.node.members.join(", ") : p.node.fullName || "(Jabatan kosong)", p.node.positionName, p.node.departmentName]
+          .filter(Boolean)
+          .join("\n")}
+      </title>
       <defs>
         <clipPath id={`org-node-${p.node.key}`}>
-          <rect width={NODE_W} height={NODE_H} rx={10} />
+          <rect width={p.w} height={p.h} rx={6} />
         </clipPath>
       </defs>
-      {/* Pihak luar: garis putus-putus & latar keunguan supaya beda dari pegawai. */}
-      <rect
-        width={NODE_W}
-        height={NODE_H}
-        rx={10}
-        fill={external ? palette.externalFill : palette.nodeFill}
-        stroke={external ? color : palette.nodeStroke}
-        strokeDasharray={external ? "5 4" : undefined}
-      />
-      {/* Strip warna level di tepi atas, mengikuti sudut membulat kotak */}
-      <rect width={NODE_W} height={5} fill={color} clipPath={`url(#org-node-${p.node.key})`} />
-      <circle cx={26} cy={32} r={15} fill={color} fillOpacity={0.15} />
-      <text x={26} y={36.5} textAnchor="middle" fontSize={11} fontWeight={700} fill={color} fontFamily={FONT}>
-        {initials(p.node.fullName)}
-      </text>
-      {/* Nama panjang diperkecil sedikit dulu sebelum dipotong, supaya tidak menyentuh tepi kotak. */}
-      <text
-        x={50}
-        y={29}
-        fontSize={p.node.fullName.length > 18 ? 10 : 11.5}
-        fontWeight={700}
-        fill={palette.name}
-        fontFamily={FONT}
-      >
-        {truncate(p.node.fullName, 24)}
-      </text>
-      <text x={50} y={43} fontSize={9.5} fontWeight={700} fill={color} fontFamily={FONT}>
-        {p.level.toUpperCase()}
-        {p.node.isHead ? " · KEPALA BAGIAN" : ""}
-      </text>
-      {positionLines.map((line, i) => (
-        <text key={i} x={12} y={62 + i * 12} fontSize={10} fill={palette.text} fontFamily={FONT}>
+      <g clipPath={`url(#org-node-${p.node.key})`}>
+        <rect width={p.w} height={p.h} fill={palette.nodeFill} />
+        {/* Label jabatan berwarna di atas nama, seperti bagan resmi. */}
+        <rect width={p.w} height={labelH} fill={t.bg} />
+      </g>
+      <rect width={p.w} height={p.h} rx={6} fill="none" stroke={palette.nodeStroke} strokeWidth={1} />
+      {p.labelLines.map((line, i) => (
+        <text
+          key={i}
+          x={p.w / 2}
+          y={11 + i * LABEL_LINE_H}
+          textAnchor="middle"
+          fontSize={7.5}
+          fontWeight={700}
+          fill={t.on}
+          fontFamily={FONT}
+        >
           {line}
         </text>
       ))}
-      {positionLines.length < 2 && p.node.departmentName ? (
-        <text x={12} y={74} fontSize={9} fill={palette.muted} fontFamily={FONT}>
-          {truncate(p.node.departmentName, 34)}
+      {p.nameLines.map((line, i) => (
+        <text
+          key={i}
+          x={p.w / 2}
+          y={labelH + 17 + i * NAME_LINE_H}
+          textAnchor="middle"
+          fontSize={multi ? 10.5 : 12}
+          fontWeight={700}
+          fill={palette.name}
+          fontFamily={FONT}
+        >
+          {line}
         </text>
-      ) : null}
+      ))}
     </g>
   )
 }
@@ -218,7 +283,7 @@ export function OrgChartDiagram({ roots, title }: { roots: OrgTreeNode[]; title:
   useEffect(() => {
     const saved = window.localStorage.getItem(THEME_KEY)
     const initial: ChartTheme =
-      saved === "gelap" || saved === "terang"
+      saved === "gelap" || saved === "terang" || saved === "resmi"
         ? saved
         : document.documentElement.classList.contains("dark")
           ? "gelap"
@@ -232,6 +297,18 @@ export function OrgChartDiagram({ roots, title }: { roots: OrgTreeNode[]; title:
   }
   const [exporting, setExporting] = useState<null | "png" | "jpeg">(null)
   const { placed, edges, width, height } = useMemo(() => layout(roots), [roots])
+  // Pasangan node untuk garis koordinasi (pihak luar → node tujuan).
+  const coordinationLines = useMemo(() => {
+    const byKey = new Map<string, Placed>()
+    for (const p of placed) {
+      byKey.set(p.node.key, p)
+      if (p.node.key.startsWith("g-")) byKey.set(p.node.key.slice(2), p)
+    }
+    return placed.flatMap((p) => {
+      const target = p.node.coordinationTargetKey ? byKey.get(p.node.coordinationTargetKey) : undefined
+      return target && target !== p ? [{ from: p, to: target }] : []
+    })
+  }, [placed])
   const dateLabel = useMemo(
     () => new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }),
     []
@@ -301,12 +378,7 @@ export function OrgChartDiagram({ roots, title }: { roots: OrgTreeNode[]; title:
         </div>
         <div className="flex flex-wrap gap-2">
           <div className="inline-flex rounded-md border p-0.5" role="radiogroup" aria-label="Tema bagan">
-            {(
-              [
-                ["terang", "Terang", Sun],
-                ["gelap", "Gelap", Moon],
-              ] as const
-            ).map(([value, label, Icon]) => (
+            {THEMES.map(({ value, label, icon: Icon }) => (
               <button
                 key={value}
                 type="button"
@@ -348,28 +420,60 @@ export function OrgChartDiagram({ roots, title }: { roots: OrgTreeNode[]; title:
             aria-label={`Bagan struktur organisasi ${title}`}
           >
             <rect width={width} height={height} fill={palette.bg} />
-            <text x={width / 2} y={36} textAnchor="middle" fontSize={18} fontWeight={700} fill={palette.title} fontFamily={FONT}>
+
+            {/* Judul */}
+            <text x={width / 2} y={38} textAnchor="middle" fontSize={15} letterSpacing={3} fill={palette.subtitle} fontFamily={FONT}>
               STRUKTUR ORGANISASI
             </text>
-            <text x={width / 2} y={56} textAnchor="middle" fontSize={12} fill={palette.subtitle} fontFamily={FONT}>
-              {title} · per {dateLabel}
+            <text x={width / 2} y={74} textAnchor="middle" fontSize={30} fontWeight={800} fill={palette.title} fontFamily={FONT}>
+              {title.toUpperCase()}
+            </text>
+            <text x={width / 2} y={96} textAnchor="middle" fontSize={11} fill={palette.subtitle} fontFamily={FONT}>
+              Last update : {dateLabel}
             </text>
 
+            {/* Keterangan garis */}
+            <g transform={`translate(${width - PAD - 210}, 20)`}>
+              <rect width={210} height={66} rx={6} fill={palette.legendFill} stroke={palette.nodeStroke} strokeWidth={0.5} />
+              <text x={12} y={18} fontSize={9} fontWeight={700} fill={palette.legendText} fontFamily={FONT}>
+                KETERANGAN :
+              </text>
+              <line x1={12} y1={34} x2={62} y2={34} stroke={palette.coordination} strokeWidth={2} strokeDasharray="4 5" strokeLinecap="round" />
+              <text x={72} y={37} fontSize={9} fontWeight={700} fill={palette.legendText} fontFamily={FONT}>
+                GARIS KOORDINASI
+              </text>
+              <line x1={12} y1={52} x2={62} y2={52} stroke={palette.edge} strokeWidth={2} />
+              <text x={72} y={55} fontSize={9} fontWeight={700} fill={palette.legendText} fontFamily={FONT}>
+                GARIS STRUKTURAL
+              </text>
+            </g>
+
             {/* Garis siku induk → anak */}
-            <g fill="none" stroke={palette.edge} strokeWidth={1.5}>
+            <g fill="none" stroke={palette.edge} strokeWidth={1.8}>
               {edges.map((e) => {
-                const x1 = e.from.x + NODE_W / 2
-                const y1 = e.from.y + NODE_H
-                const x2 = e.to.x + NODE_W / 2
+                const x1 = e.from.x + e.from.w / 2
+                const y1 = e.from.y + e.from.h
+                const x2 = e.to.x + e.to.w / 2
                 const y2 = e.to.y
                 const midY = y1 + V_GAP / 2
-                return (
-                  <path
-                    key={`${e.from.node.key}-${e.to.node.key}`}
-                    d={`M${x1} ${y1} V${midY} H${x2} V${y2}`}
-                    strokeDasharray={e.from.node.kind === "external" || e.to.node.kind === "external" ? "6 4" : undefined}
-                  />
+                return <path key={`${e.from.node.key}-${e.to.node.key}`} d={`M${x1} ${y1} V${midY} H${x2} V${y2}`} />
+              })}
+            </g>
+
+            {/* Garis koordinasi (putus-putus) — lajur di sisi kiri semua kotak yang dilewati */}
+            <g fill="none" stroke={palette.coordination} strokeWidth={2} strokeDasharray="3 6" strokeLinecap="round">
+              {coordinationLines.map((c, i) => {
+                const top = Math.min(c.from.y, c.to.y)
+                const bottom = Math.max(c.from.y + c.from.h, c.to.y + c.to.h)
+                const leftmost = Math.min(
+                  ...placed.filter((p) => p.y + p.h >= top && p.y <= bottom).map((p) => p.x),
+                  c.from.x,
+                  c.to.x
                 )
+                const lane = Math.max(8, leftmost - 18 - i * 8)
+                const y1 = c.from.y + c.from.h / 2
+                const y2 = c.to.y + c.to.h / 2
+                return <path key={`${c.from.node.key}>${c.to.node.key}`} d={`M${c.from.x} ${y1} H${lane} V${y2} H${c.to.x}`} />
               })}
             </g>
 
@@ -377,13 +481,13 @@ export function OrgChartDiagram({ roots, title }: { roots: OrgTreeNode[]; title:
               <NodeBox key={p.node.key} p={p} palette={palette} />
             ))}
 
-            {/* Legenda */}
+            {/* Legenda warna tingkat */}
             <g transform={`translate(${PAD}, ${height - PAD})`}>
-              {LEVELS.filter((label) => label !== "Pihak Luar" || placed.some((p) => p.node.kind === "external")).map((label, i) => (
-                <g key={label} transform={`translate(${i * 110}, 0)`}>
-                  <rect y={-9} width={12} height={12} rx={3} fill={levelColor(palette, label)} />
-                  <text x={18} y={1} fontSize={11} fill={palette.text} fontFamily={FONT}>
-                    {label}
+              {LEVELS.filter((label) => label !== "Supervisor" && label !== "Staff" && (label !== "Pihak Luar" || placed.some((p) => p.node.kind === "external"))).map((label, i) => (
+                <g key={label} transform={`translate(${i * 130}, 0)`}>
+                  <rect y={-9} width={12} height={12} rx={3} fill={tier(label).bg} />
+                  <text x={18} y={1} fontSize={11} fill={palette.subtitle} fontFamily={FONT}>
+                    {label === "Manager" ? "Manager & staf" : label}
                   </text>
                 </g>
               ))}
@@ -393,8 +497,8 @@ export function OrgChartDiagram({ roots, title }: { roots: OrgTreeNode[]; title:
       </div>
       <p className="text-xs text-muted-foreground">
         Bagan disusun dari atasan langsung tiap pegawai (Data Pegawai → Atasan) ditambah pihak di luar kepegawaian
-        (kotak garis putus-putus). Arahkan kursor ke kotak untuk melihat nama &amp; jabatan lengkap. Unduhan mengikuti
-        tema yang dipilih.
+        (label merah). Pegawai berjabatan sama tanpa bawahan digabung dalam satu kotak. Kotak tanpa nama adalah
+        jabatan yang belum terisi. Unduhan mengikuti tema yang dipilih.
       </p>
     </div>
   )

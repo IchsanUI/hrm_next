@@ -62,8 +62,8 @@ export function CutiBesarRequestForm({
     isCutiBesarLate(nextInstallmentNumber, tenureYears)
 
   return (
-    <Card className="max-w-2xl">
-      <CardHeader>
+    <Card>
+      <CardHeader className="border-b">
         <CardTitle>Form Pengajuan Cuti Besar</CardTitle>
         <CardDescription>
           Sesuai Pasal 38 — total 2 bulan seumur bekerja, diambil sebagai 2
@@ -98,7 +98,7 @@ export function CutiBesarRequestForm({
             </div>
           </div>
         ) : (
-          <form action={formAction} className="grid gap-4">
+          <form action={formAction} className="grid gap-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-2">
                 <Label htmlFor="startDate">Tanggal Mulai</Label>
@@ -134,44 +134,47 @@ export function CutiBesarRequestForm({
               <Textarea id="reason" name="reason" placeholder="Catatan tambahan (opsional)" />
             </div>
 
-            <div className="grid gap-2">
-              <Label htmlFor="substituteEmployeeId">Pegawai Pengganti (opsional)</Label>
-              <select
-                id="substituteEmployeeId"
-                name="substituteEmployeeId"
-                defaultValue=""
-                className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm dark:bg-input/30"
-              >
-                <option value="">Tidak ada pengganti</option>
-                {colleagues.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.fullName} — {c.position.name}
-                  </option>
-                ))}
-              </select>
-              <p className="text-xs text-muted-foreground">
-                Pengganti berhak menyatakan tidak bersedia — kalau itu terjadi,
-                Anda akan diminta memilih pengganti baru.
-              </p>
-            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="substituteEmployeeId">Pegawai Pengganti (opsional)</Label>
+                <select
+                  id="substituteEmployeeId"
+                  name="substituteEmployeeId"
+                  defaultValue=""
+                  className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm dark:bg-input/30"
+                >
+                  <option value="">Tidak ada pengganti</option>
+                  {colleagues.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.fullName} — {c.position.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-muted-foreground">
+                  Pengganti berhak menyatakan tidak bersedia — kalau itu terjadi,
+                  Anda akan diminta memilih pengganti baru.
+                </p>
+              </div>
 
-            <div className="grid gap-2">
-              <Label htmlFor="supportingDocument">Dokumen Pendukung (opsional)</Label>
-              <Input
-                id="supportingDocument"
-                name="supportingDocument"
-                type="file"
-                accept="image/*,.pdf"
-              />
+              <div className="grid gap-2">
+                <Label htmlFor="supportingDocument">Dokumen Pendukung (opsional)</Label>
+                <Input
+                  id="supportingDocument"
+                  name="supportingDocument"
+                  type="file"
+                  accept="image/*,.pdf"
+                />
+              </div>
             </div>
 
             {state?.error ? (
               <p className="text-destructive text-sm">{state.error}</p>
             ) : null}
-            <div>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? "Mengirim..." : "Ajukan Cuti Besar"}
-              </Button>
+            <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-muted-foreground">Pengajuan diproses sesuai alur persetujuan yang berlaku.</p>
+                <Button className="shrink-0" type="submit" disabled={isPending}>
+                  {isPending ? "Mengirim..." : "Ajukan Cuti Besar"}
+                </Button>
             </div>
           </form>
         )}

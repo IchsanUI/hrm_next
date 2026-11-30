@@ -35,8 +35,8 @@ export function OffSiteAttendanceRequestForm({
   }, [state])
 
   return (
-    <Card className="max-w-xl">
-      <CardHeader>
+    <Card>
+      <CardHeader className="border-b">
         <CardTitle>Form Pengajuan Izin Absen Diluar Kantor</CardTitle>
         <CardDescription>
           Isi kalau Anda sedang/akan dinas atau bekerja di luar kantor
@@ -50,21 +50,23 @@ export function OffSiteAttendanceRequestForm({
             {disabledReason}
           </p>
         ) : null}
-        <form action={formAction} className="grid gap-4">
-          <fieldset disabled={!!disabledReason} className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="date">Tanggal</Label>
-              <Input id="date" name="date" type="date" defaultValue={todayDateValue()} required />
-            </div>
+        <form action={formAction} className="grid gap-5">
+          <fieldset disabled={!!disabledReason} className="grid gap-5">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="date">Tanggal</Label>
+                <Input id="date" name="date" type="date" defaultValue={todayDateValue()} required />
+              </div>
 
-            <div className="grid gap-2">
-              <Label htmlFor="location">Lokasi Kerja di Luar Kantor</Label>
-              <Input
-                id="location"
-                name="location"
-                placeholder="mis. Kantor Cabang Bungah / Rumah Nasabah Bpk. Ahmad"
-                required
-              />
+              <div className="grid gap-2">
+                <Label htmlFor="location">Lokasi Kerja di Luar Kantor</Label>
+                <Input
+                  id="location"
+                  name="location"
+                  placeholder="mis. Kantor Cabang Bungah / Rumah Nasabah Bpk. Ahmad"
+                  required
+                />
+              </div>
             </div>
 
             <div className="grid gap-2">
@@ -90,13 +92,14 @@ export function OffSiteAttendanceRequestForm({
             {state?.error ? (
               <p className="text-destructive text-sm">{state.error}</p>
             ) : null}
-            <div>
-              <Button
-                type="submit"
-                disabled={isPending || !!disabledReason || location.status !== "granted"}
-              >
-                {isPending ? "Mengirim..." : "Ajukan Izin Absen Diluar Kantor"}
-              </Button>
+            <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-muted-foreground">Pengajuan diproses sesuai alur persetujuan yang berlaku.</p>
+                <Button className="shrink-0"
+                  type="submit"
+                  disabled={isPending || !!disabledReason || location.status !== "granted"}
+                >
+                  {isPending ? "Mengirim..." : "Ajukan Izin Absen Diluar Kantor"}
+                </Button>
             </div>
           </fieldset>
         </form>

@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation"
 
 import { auth } from "@/auth"
-import { getIzinTypeBlockReason, redirectIfIzinTypeInactive } from "@/lib/izin-type-settings"
+import { getIzinTypeBlockReason, getLateSubmissionContext, redirectIfIzinTypeInactive } from "@/lib/izin-type-settings"
 import { Breadcrumb } from "@/components/breadcrumb"
+import { IzinFormWithHistory } from "@/components/izin-form-with-history"
 import { EarlyLeaveRequestForm } from "@/components/early-leave-request-form"
 
 export default async function AjukanIzinPulangCepatPage() {
@@ -13,6 +14,8 @@ export default async function AjukanIzinPulangCepatPage() {
   await redirectIfIzinTypeInactive("IZIN_PULANG_CEPAT")
 
   const disabledReason = await getIzinTypeBlockReason("IZIN_PULANG_CEPAT", session.user.employeeId)
+
+  const late = await getLateSubmissionContext("IZIN_PULANG_CEPAT")
 
   return (
     <div>
@@ -27,7 +30,9 @@ export default async function AjukanIzinPulangCepatPage() {
       <p className="mb-6 text-sm text-muted-foreground">
         Isi rencana pulang cepat sebelum Anda meninggalkan kantor.
       </p>
-      <EarlyLeaveRequestForm disabledReason={disabledReason} />
+      <IzinFormWithHistory employeeId={session.user.employeeId} kind="pulang_cepat">
+        <EarlyLeaveRequestForm disabledReason={disabledReason} late={late} />
+      </IzinFormWithHistory>
     </div>
   )
 }

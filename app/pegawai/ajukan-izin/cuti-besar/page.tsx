@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { getDepartmentColleagues } from "@/lib/department-colleagues"
 import { tenureYears, checkCutiBesarEligibility } from "@/lib/validations/cuti-besar"
 import { Breadcrumb } from "@/components/breadcrumb"
+import { IzinFormWithHistory } from "@/components/izin-form-with-history"
 import { CutiBesarRequestForm } from "@/components/cuti-besar-request-form"
 import { redirectIfIzinTypeInactive } from "@/lib/izin-type-settings"
 
@@ -53,12 +54,14 @@ export default async function AjukanIzinCutiBesarPage() {
       <p className="mb-6 text-sm text-muted-foreground">
         Isi tanggal mulai — tanggal selesai dihitung otomatis 1 bulan.
       </p>
-      <CutiBesarRequestForm
-        colleagues={colleagues}
-        tenureYears={tenureYearsNow}
-        installmentsUsed={installmentsUsed}
-        eligibility={eligibility}
-      />
+      <IzinFormWithHistory employeeId={session.user.employeeId} kind="cuti_besar">
+        <CutiBesarRequestForm
+          colleagues={colleagues}
+          tenureYears={tenureYearsNow}
+          installmentsUsed={installmentsUsed}
+          eligibility={eligibility}
+        />
+      </IzinFormWithHistory>
     </div>
   )
 }

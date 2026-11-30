@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation"
 
 import { auth } from "@/auth"
-import { getIzinTypeBlockReason, redirectIfIzinTypeInactive } from "@/lib/izin-type-settings"
+import { getIzinTypeBlockReason, getLateSubmissionContext, redirectIfIzinTypeInactive } from "@/lib/izin-type-settings"
 import { Breadcrumb } from "@/components/breadcrumb"
+import { IzinFormWithHistory } from "@/components/izin-form-with-history"
 import { OvertimeRequestForm } from "@/components/overtime-request-form"
 
 export default async function AjukanIzinLemburPage() {
@@ -13,6 +14,8 @@ export default async function AjukanIzinLemburPage() {
   await redirectIfIzinTypeInactive("IZIN_LEMBUR")
 
   const disabledReason = await getIzinTypeBlockReason("IZIN_LEMBUR", session.user.employeeId)
+
+  const late = await getLateSubmissionContext("IZIN_LEMBUR")
 
   return (
     <div>
@@ -27,7 +30,9 @@ export default async function AjukanIzinLemburPage() {
       <p className="mb-6 text-sm text-muted-foreground">
         Tahap 1 dari 2 — Pengajuan rencana lembur.
       </p>
-      <OvertimeRequestForm disabledReason={disabledReason} />
+      <IzinFormWithHistory employeeId={session.user.employeeId} kind="lembur">
+        <OvertimeRequestForm disabledReason={disabledReason} late={late} />
+      </IzinFormWithHistory>
     </div>
   )
 }

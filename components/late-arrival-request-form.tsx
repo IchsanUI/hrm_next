@@ -8,6 +8,8 @@ import {
   type LateArrivalFormState,
 } from "@/server/actions/late-arrival"
 import { Button } from "@/components/ui/button"
+import { LateSubmissionField } from "@/components/late-submission-field"
+import type { LateSubmissionContext } from "@/lib/izin-type-settings-constants"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { CameraCaptureInput } from "@/components/camera-capture-input"
@@ -16,8 +18,10 @@ import { LocationRequiredField, useRequiredLocation } from "@/components/locatio
 
 export function LateArrivalRequestForm({
   disabledReason,
+  late,
 }: {
   disabledReason?: string | null
+  late?: LateSubmissionContext | null
 }) {
   const [state, setState] = useState<LateArrivalFormState>(undefined)
   const [isPending, startTransition] = useTransition()
@@ -46,8 +50,8 @@ export function LateArrivalRequestForm({
   }
 
   return (
-    <Card className="max-w-xl">
-      <CardHeader>
+    <Card>
+      <CardHeader className="border-b">
         <CardTitle>Form Pengajuan Izin Terlambat</CardTitle>
         <CardDescription>
           Ajukan sekarang juga kalau Anda masih dalam perjalanan dan akan
@@ -61,8 +65,8 @@ export function LateArrivalRequestForm({
             {disabledReason}
           </p>
         ) : null}
-        <form onSubmit={handleSubmit} className="grid gap-4">
-          <fieldset disabled={!!disabledReason} className="grid gap-4">
+        <form onSubmit={handleSubmit} className="grid gap-5">
+          <fieldset disabled={!!disabledReason} className="grid gap-5">
           <div className="grid gap-2">
             <Label htmlFor="reason">Alasan Keterlambatan</Label>
             <Textarea
@@ -80,16 +84,19 @@ export function LateArrivalRequestForm({
 
           <LocationRequiredField location={location} onRetry={retryLocation} />
 
+          <LateSubmissionField late={late} />
+
           {state?.error ? (
             <p className="text-destructive text-sm">{state.error}</p>
           ) : null}
-          <div>
-            <Button
-              type="submit"
-              disabled={isPending || !!disabledReason || location.status !== "granted"}
-            >
-              {isPending ? "Mengirim..." : "Ajukan Izin Terlambat"}
-            </Button>
+          <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-muted-foreground">Pengajuan diproses sesuai alur persetujuan yang berlaku.</p>
+              <Button className="shrink-0"
+                type="submit"
+                disabled={isPending || !!disabledReason || location.status !== "granted"}
+              >
+                {isPending ? "Mengirim..." : "Ajukan Izin Terlambat"}
+              </Button>
           </div>
           </fieldset>
         </form>

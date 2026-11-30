@@ -37,6 +37,7 @@ import {
   STATUS_VARIANT,
   izinStatusLabel,
   izinStatusVariant,
+  IZIN_DETAIL_SEGMENT,
   type IzinHistoryRow,
 } from "@/lib/izin-monitoring-constants"
 
@@ -47,21 +48,7 @@ import {
 export type { IzinHistoryRow }
 export { STATUS_LABEL, STATUS_VARIANT, izinStatusLabel, izinStatusVariant }
 
-const DETAIL_SEGMENT: Record<IzinHistoryRow["kind"], string> = {
-  lembur: "",
-  meninggalkan_kantor: "meninggalkan-kantor/",
-  pulang_cepat: "pulang-cepat/",
-  terlambat: "terlambat/",
-  sakit: "sakit/",
-  cuti: "cuti/",
-  cuti_bersalin: "cuti-bersalin/",
-  cuti_khusus: "cuti-khusus/",
-  dispensasi: "dispensasi/",
-  cuti_besar: "cuti-besar/",
-  cuti_diluar_tanggungan: "cuti-diluar-tanggungan/",
-  absen_luar_kantor: "absen-luar-kantor/",
-  tidak_absen: "tidak-absen/",
-}
+const DETAIL_SEGMENT = IZIN_DETAIL_SEGMENT
 
 const DELETE_ACTION: Record<
   IzinHistoryRow["kind"],
@@ -98,7 +85,23 @@ function buildColumns(
   onDeleteClick: (row: IzinHistoryRow) => void
 ): ColumnDef<IzinHistoryRow, unknown>[] {
   return [
-    { accessorKey: "type", header: "Jenis Izin" },
+    {
+      accessorKey: "type",
+      header: "Jenis Izin",
+      cell: ({ row }) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span>{row.original.type}</span>
+          {row.original.lateSubmitted ? (
+            <Badge
+              variant="outline"
+              className="border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+            >
+              Terlambat Diajukan
+            </Badge>
+          ) : null}
+        </div>
+      ),
+    },
     { accessorKey: "date", header: "Tanggal" },
     {
       accessorKey: "summary",

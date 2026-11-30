@@ -4,6 +4,7 @@ import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { getDepartmentColleagues } from "@/lib/department-colleagues"
 import { Breadcrumb } from "@/components/breadcrumb"
+import { IzinFormWithHistory } from "@/components/izin-form-with-history"
 import { MaternityLeaveRequestForm } from "@/components/maternity-leave-request-form"
 import { redirectIfIzinTypeInactive } from "@/lib/izin-type-settings"
 
@@ -35,7 +36,9 @@ export default async function AjukanIzinCutiBersalinPage() {
       <p className="mb-6 text-sm text-muted-foreground">
         Isi jenis cuti dan tanggal terkait, tanggal cuti akan dihitung otomatis.
       </p>
-      <MaternityLeaveRequestForm colleagues={colleagues} />
+      <IzinFormWithHistory employeeId={session.user.employeeId} kind="cuti_bersalin">
+        <MaternityLeaveRequestForm colleagues={colleagues} />
+      </IzinFormWithHistory>
     </div>
   )
 }

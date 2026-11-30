@@ -14,6 +14,7 @@ export type EarlyLeaveDetailData = {
   detail: string
   status: "PENDING_APPROVAL" | "APPROVED" | "REJECTED"
   rejectionReason: string | null
+  lateSubmissionReason?: string | null
   approvedAt: string | null
   actionUnlockedAt: string | null
   createdAt: string
@@ -137,6 +138,14 @@ export function EarlyLeaveDetailContent({
               </div>
             </CardContent>
 
+            {data.lateSubmissionReason ? (
+              <CardContent className="border-t pt-4">
+                <div className="border-l-2 border-amber-500 pl-3">
+                  <p className="text-xs font-medium text-amber-700 dark:text-amber-400">Diajukan Terlambat — alasan pegawai</p>
+                  <p className="mt-0.5 text-sm">{data.lateSubmissionReason}</p>
+                </div>
+              </CardContent>
+            ) : null}
             {data.status === "REJECTED" && data.rejectionReason ? (
               <CardContent className="border-t pt-4">
                 <div className="border-l-2 border-destructive pl-3">

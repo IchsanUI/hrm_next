@@ -38,8 +38,8 @@ export function AttendanceStatementRequestForm({
   }, [state])
 
   return (
-    <Card className="max-w-xl">
-      <CardHeader>
+    <Card>
+      <CardHeader className="border-b">
         <CardTitle>Form Pernyataan Tidak Absen Datang/Pulang</CardTitle>
         <CardDescription>
           Isi kalau Anda lupa/lalai melakukan presensi fingerprint (datang
@@ -54,35 +54,37 @@ export function AttendanceStatementRequestForm({
             {disabledReason}
           </p>
         ) : null}
-        <form action={formAction} className="grid gap-4">
-          <fieldset disabled={!!disabledReason} className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="date">Tanggal Kejadian</Label>
-              <Input
-                id="date"
-                name="date"
-                type="date"
-                max={todayDateValue()}
-                defaultValue={todayDateValue()}
-                required
-              />
-            </div>
+        <form action={formAction} className="grid gap-5">
+          <fieldset disabled={!!disabledReason} className="grid gap-5">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="date">Tanggal Kejadian</Label>
+                <Input
+                  id="date"
+                  name="date"
+                  type="date"
+                  max={todayDateValue()}
+                  defaultValue={todayDateValue()}
+                  required
+                />
+              </div>
 
-            <div className="grid gap-2">
-              <Label>Jenis</Label>
-              <div className="flex flex-wrap gap-4">
-                {MISSED_ATTENDANCE_TYPES.map((value) => (
-                  <label key={value} className="flex items-center gap-1.5 text-sm">
-                    <input
-                      type="radio"
-                      name="missedType"
-                      value={value}
-                      defaultChecked={value === "KEDUANYA"}
-                      required
-                    />
-                    {MISSED_ATTENDANCE_TYPE_LABEL[value]}
-                  </label>
-                ))}
+              <div className="grid gap-2">
+                <Label>Jenis</Label>
+                <div className="flex flex-wrap gap-4">
+                  {MISSED_ATTENDANCE_TYPES.map((value) => (
+                    <label key={value} className="flex items-center gap-1.5 text-sm">
+                      <input
+                        type="radio"
+                        name="missedType"
+                        value={value}
+                        defaultChecked={value === "KEDUANYA"}
+                        required
+                      />
+                      {MISSED_ATTENDANCE_TYPE_LABEL[value]}
+                    </label>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -109,10 +111,11 @@ export function AttendanceStatementRequestForm({
             {state?.error ? (
               <p className="text-destructive text-sm">{state.error}</p>
             ) : null}
-            <div>
-              <Button type="submit" disabled={isPending || !!disabledReason}>
-                {isPending ? "Mengirim..." : "Ajukan Pernyataan"}
-              </Button>
+            <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-muted-foreground">Pengajuan diproses sesuai alur persetujuan yang berlaku.</p>
+                <Button className="shrink-0" type="submit" disabled={isPending || !!disabledReason}>
+                  {isPending ? "Mengirim..." : "Ajukan Pernyataan"}
+                </Button>
             </div>
           </fieldset>
         </form>

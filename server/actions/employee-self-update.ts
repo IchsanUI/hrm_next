@@ -8,6 +8,7 @@ import { logActivity } from "@/lib/activity-log"
 import { createNotification } from "@/lib/notifications"
 import { parseMenuAccess } from "@/lib/hr-menu-access"
 import { saveEmployeePhotoFile } from "@/lib/employee-photo-storage"
+import { saveEmployeeSignatureImage, type SignatureKind } from "@/lib/employee-signature-storage"
 import { deleteEmployeeDocumentIfExists, saveEmployeeDocument } from "@/lib/employee-document-storage"
 import {
   SELF_UPDATE_GROUPS,
@@ -72,6 +73,38 @@ export async function uploadOwnPhotoAction(_prev: SelfUpdateFormState, formData:
     action: "UPDATE",
     entityType: SELF_UPLOAD_ENTITY,
     description: `${session.user.username} mengganti pas foto lewat update mandiri.`,
+  })
+  revalidateProfile(employee.publicId)
+  return { success: true }
+}
+
+const SIGNATURE_LABEL: Record<SignatureKind, { field: "signatureUrl" | "initialsUrl"; label: string; logText: string }> = {
+  signature: { field: "signatureUrl", label: "Tanda Tangan", logText: "menggambar tanda tangan digital" },
+  initials: { field: "initialsUrl", label: "Paraf", logText: "menggambar paraf digital" },
+}
+
+// Tanda tangan / paraf digital hasil gambar pegawai (kanvas di Update Mandiri).
+// Wajib grup "ttd" yang dibuka admin; langsung tersimpan seperti foto/dokumen.
+export async function saveOwnSignatureAction(
+  kind: SignatureKind,
+  formData: FormData
+): Promise<SelfUpdateFormState> {
+  const meta = SIGNATURE_LABEL[kind]
+  if (!meta) return { error: "Jenis gambar tidak dikenali." }
+  const ctx = await loadOwnEmployee("ttd")
+  if ("error" in ctx) return { error: ctx.error }
+  const { session, employee } = ctx
+
+  const saved = await saveEmployeeSignatureImage(formData.get("image"), employee.id, kind)
+  if ("error" in saved) return { error: saved.error }
+  await prisma.employee.update({ where: { id: employee.id }, data: { [meta.field]: saved.url } })
+
+  await logActivity({
+    userId: Number(session.user.id),
+    username: session.user.username,
+    action: "UPDATE",
+    entityType: SELF_UPLOAD_ENTITY,
+    description: `${session.user.username} ${meta.logText} lewat update mandiri.`,
   })
   revalidateProfile(employee.publicId)
   return { success: true }
@@ -154,7 +187,13 @@ export async function updateOwnProfileAction(_prev: SelfUpdateFormState, formDat
   const uploadLabels = Array.from(
     new Set(
       uploads.map((u) =>
-        u.description.includes("pas foto") ? "Pas Foto" : u.description.replace(/^.*mengunggah dokumen (.+) lewat.*$/, "$1")
+        u.description.includes("pas foto")
+          ? "Pas Foto"
+          : u.description.includes("tanda tangan digital")
+            ? "Tanda Tangan"
+            : u.description.includes("paraf digital")
+              ? "Paraf"
+              : u.description.replace(/^.*mengunggah dokumen (.+) lewat.*$/, "$1")
       )
     )
   )
@@ -181,11 +220,16 @@ export async function updateOwnProfileAction(_prev: SelfUpdateFormState, formDat
       (a) => a.role.name === "SUPER_ADMIN" || parseMenuAccess(a.menuAccess).includes("kepegawaian.pegawai")
     )
     const bankChanged = changedLabels.some((l) => ["Nama Bank", "No Rekening", "Atas Nama"].includes(l))
+    const signatureChanged = uploadLabels.some((l) => l === "Tanda Tangan" || l === "Paraf")
     await Promise.all(
       recipients.map((a) =>
         createNotification({
           userId: a.id,
-          title: bankChanged ? "⚠ Update Mandiri: Rekening Bank Diubah" : "Update Mandiri Pegawai",
+          title: bankChanged
+            ? "⚠ Update Mandiri: Rekening Bank Diubah"
+            : signatureChanged
+              ? "⚠ Update Mandiri: Tanda Tangan/Paraf Diubah"
+              : "Update Mandiri Pegawai",
           message: `${employee.fullName} (${employee.employeeNumber}) memperbarui: ${summary.join(", ")}.`,
           link: `/admin/pegawai/${employee.publicId}/detail`,
         })

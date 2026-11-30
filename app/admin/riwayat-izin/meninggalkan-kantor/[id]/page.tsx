@@ -69,6 +69,7 @@ export default async function AdminOfficeExitDetailPage({
     reason: request.reason,
     status: request.status,
     rejectionReason: request.rejectionReason,
+    lateSubmissionReason: request.lateSubmissionReason,
     approvedAt: request.approvedAt ? formatDateTime(request.approvedAt) : null,
     createdAt: formatDateTime(request.createdAt),
     steps,

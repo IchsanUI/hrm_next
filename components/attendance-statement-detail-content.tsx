@@ -137,7 +137,7 @@ export function AttendanceStatementDetailContent({
             </CardContent>
 
             <CardContent className="border-t pt-4">
-              <div className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-300">
+              <div className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900 dark:border-sky-500/20 dark:bg-sky-500/10 dark:text-sky-300">
                 <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
                 <div className="grid gap-1.5">
                   <p className="font-medium">Pernyataan yang dicentang pemohon:</p>

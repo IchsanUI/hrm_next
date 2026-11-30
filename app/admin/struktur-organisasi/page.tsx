@@ -45,6 +45,7 @@ export default async function StrukturOrganisasiPage() {
     parentExternalId: x.parentExternalId,
     parentEmployeeId: x.parentEmployeeId,
     childEmployeeIds: parseChildEmployeeIds(x.childEmployeeIds),
+    coordinationTargetKey: x.coordinationTargetKey,
     sortOrder: x.sortOrder,
   }))
   const employeeIds = new Set(employees.map((e) => e.id))

@@ -9,7 +9,7 @@ import { logActivity } from "@/lib/activity-log"
 import { createNotification } from "@/lib/notifications"
 import { saveUploadedFile } from "@/lib/file-upload"
 import { buildRequestPublicId } from "@/lib/request-public-id"
-import { getIzinTypeBlockReason } from "@/lib/izin-type-settings"
+import { getIzinTypeBlockReason, resolveLateSubmission } from "@/lib/izin-type-settings"
 import { findInvalidApproverIds } from "@/lib/approval-flow-guard"
 import {
   sickLeaveRequestSchema,
@@ -39,6 +39,16 @@ export async function createSickLeaveRequestAction(
   const blockReason = await getIzinTypeBlockReason("IZIN_SAKIT", session.user.employeeId)
   if (blockReason) {
     return { error: blockReason }
+  }
+
+  // Lewat batas jam harian: sesuai Pengaturan Izin, pengajuan ditandai terlambat
+  // (wajib alasan) atau dibatasi ke tanggal besok. Mode KUNCI sudah ditolak di atas.
+  const late = await resolveLateSubmission("IZIN_SAKIT", {
+    lateReason: String(formData.get("lateReason") ?? ""),
+    requestedDate: String(formData.get("startDate") ?? ""),
+  })
+  if ("error" in late) {
+    return { error: late.error }
   }
 
   const parsed = sickLeaveRequestSchema.safeParse(Object.fromEntries(formData))
@@ -175,6 +185,8 @@ export async function createSickLeaveRequestAction(
       data: {
         publicId: buildRequestPublicId("SK", sequence),
         employeeId: employee.id,
+        lateSubmitted: late.lateSubmitted,
+        lateSubmissionReason: late.lateSubmissionReason,
         startDate: new Date(parsed.data.startDate),
         endDate: new Date(parsed.data.endDate),
         reason: parsed.data.reason,

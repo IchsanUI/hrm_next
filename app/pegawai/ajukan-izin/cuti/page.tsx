@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { getDepartmentColleagues } from "@/lib/department-colleagues"
 import { getEmployeeLeaveBalance, getHolidaysInRange } from "@/lib/leave-balance"
 import { Breadcrumb } from "@/components/breadcrumb"
+import { IzinFormWithHistory } from "@/components/izin-form-with-history"
 import { CutiRequestForm } from "@/components/cuti-request-form"
 import { redirectIfIzinTypeInactive } from "@/lib/izin-type-settings"
 
@@ -42,13 +43,15 @@ export default async function AjukanIzinCutiPage() {
       <p className="mb-6 text-sm text-muted-foreground">
         Isi tanggal dan alasan cuti Anda.
       </p>
-      <CutiRequestForm
-        colleagues={colleagues}
-        remainingBalance={balance.remaining}
-        balanceYear={currentYear}
-        holidays={holidays}
-        blockedByCutiBesar={balance.blockedByCutiBesar}
-      />
+      <IzinFormWithHistory employeeId={session.user.employeeId} kind="cuti">
+        <CutiRequestForm
+          colleagues={colleagues}
+          remainingBalance={balance.remaining}
+          balanceYear={currentYear}
+          holidays={holidays}
+          blockedByCutiBesar={balance.blockedByCutiBesar}
+        />
+      </IzinFormWithHistory>
     </div>
   )
 }

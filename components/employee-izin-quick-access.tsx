@@ -22,9 +22,9 @@ const TILE_STYLE: Record<
 > = {
   lembur: {
     icon: Clock,
-    card: "bg-blue-50/60 hover:border-blue-300 dark:bg-blue-500/[0.05] dark:hover:border-blue-500/40",
-    chip: "bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400",
-    value: "text-blue-600 dark:text-blue-400",
+    card: "bg-blue-50/60 hover:border-sky-300 dark:bg-sky-500/[0.05] dark:hover:border-sky-500/40",
+    chip: "bg-blue-100 text-blue-600 dark:bg-sky-500/15 dark:text-sky-400",
+    value: "text-blue-600 dark:text-sky-400",
   },
   terlambat: {
     icon: AlertTriangle,

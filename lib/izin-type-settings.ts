@@ -2,7 +2,13 @@ import { redirect } from "next/navigation"
 
 import { prisma } from "@/lib/prisma"
 import { LEAVE_TYPES } from "@/lib/leave-types"
-import type { IzinTypeSettingRow } from "@/lib/izin-type-settings-constants"
+import {
+  IZIN_TYPES_WITH_CUTOFF,
+  IZIN_TYPES_WITH_NEXT_DAY_OPTION,
+  LATE_REASON_MIN_LENGTH,
+  type IzinTypeSettingRow,
+  type LateSubmissionContext,
+} from "@/lib/izin-type-settings-constants"
 
 export type { IzinTypeSettingRow }
 
@@ -36,6 +42,7 @@ function defaultSetting(leaveType: string): IzinTypeSettingRow {
     leaveType,
     isActive: true,
     submissionCutoffTime: null,
+    lateSubmissionMode: "KUNCI",
     submissionLimitPerMonth: null,
     reducesAttendanceAllowance: ATTENDANCE_ALLOWANCE_REDUCTION_DEFAULTS[leaveType] ?? false,
   }
@@ -54,6 +61,7 @@ export async function getIzinTypeSettings(): Promise<IzinTypeSettingRow[]> {
       leaveType: row.leaveType,
       isActive: row.isActive,
       submissionCutoffTime: row.submissionCutoffTime,
+      lateSubmissionMode: row.lateSubmissionMode,
       submissionLimitPerMonth: row.submissionLimitPerMonth,
       // null di DB = admin belum pernah atur field ini secara eksplisit —
       // pakai default per-jenis, BUKAN default universal.
@@ -119,7 +127,9 @@ export async function getIzinTypeBlockReason(
     return "Jenis izin ini sedang dinonaktifkan oleh Admin. Hubungi HR/Admin untuk informasi lebih lanjut."
   }
 
-  if (setting.submissionCutoffTime) {
+  // Hanya mode KUNCI yang menolak; mode lain tetap menerima (lihat
+  // resolveLateSubmission — pengajuan ditandai terlambat / dibatasi tanggalnya).
+  if (setting.submissionCutoffTime && setting.lateSubmissionMode === "KUNCI") {
     const cutoff = parseCutoffToday(setting.submissionCutoffTime, now)
     if (now.getTime() > cutoff.getTime()) {
       return `Batas pengajuan hari ini sudah lewat pukul ${setting.submissionCutoffTime}. Silakan ajukan lagi besok.`
@@ -134,4 +144,69 @@ export async function getIzinTypeBlockReason(
   }
 
   return null
+}
+
+function localDateValue(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+}
+
+// Untuk halaman form: kalau batas jam hari ini SUDAH lewat dan jenis izinnya
+// tidak dikunci, kembalikan konteksnya (form menampilkan peringatan + kolom
+// alasan / membatasi tanggal). null = batas belum lewat / tidak ada batas /
+// mode KUNCI (yang ditangani getIzinTypeBlockReason).
+export async function getLateSubmissionContext(
+  leaveType: string,
+  now: Date = new Date()
+): Promise<LateSubmissionContext | null> {
+  if (!IZIN_TYPES_WITH_CUTOFF.has(leaveType)) return null
+  const setting = await prisma.izinTypeSetting.findUnique({ where: { leaveType } })
+  if (!setting?.isActive || !setting.submissionCutoffTime || setting.lateSubmissionMode === "KUNCI") return null
+  if (now.getTime() <= parseCutoffToday(setting.submissionCutoffTime, now).getTime()) return null
+  // TANGGAL_BESOK hanya berlaku untuk jenis yang punya pilihan tanggal.
+  // (Pengaturan tidak mengizinkan kombinasi ini; kalau tetap ada, perlakukan
+  // sebagai "tandai terlambat" supaya form tidak buntu.)
+  const mode =
+    setting.lateSubmissionMode === "TANGGAL_BESOK" && !IZIN_TYPES_WITH_NEXT_DAY_OPTION.has(leaveType)
+      ? "TANDAI_TERLAMBAT"
+      : setting.lateSubmissionMode
+  return { mode, cutoffTime: setting.submissionCutoffTime }
+}
+
+// Dipanggil server action SETELAH getIzinTypeBlockReason lolos: menentukan
+// apakah pengajuan ini "terlambat diajukan" dan memvalidasinya sesuai mode.
+// requestedDate = tanggal mulai yang dipilih pegawai (yyyy-mm-dd) untuk jenis
+// yang punya pilihan tanggal (Lembur, Sakit); kosong untuk yang same-day.
+export async function resolveLateSubmission(
+  leaveType: string,
+  input: { lateReason?: string | null; requestedDate?: string | null },
+  now: Date = new Date()
+): Promise<{ error: string } | { lateSubmitted: boolean; lateSubmissionReason: string | null }> {
+  const setting = IZIN_TYPES_WITH_CUTOFF.has(leaveType)
+    ? await prisma.izinTypeSetting.findUnique({ where: { leaveType } })
+    : null
+  const cutoffPassed =
+    !!setting?.isActive &&
+    !!setting.submissionCutoffTime &&
+    now.getTime() > parseCutoffToday(setting.submissionCutoffTime, now).getTime()
+  if (!setting || !cutoffPassed || setting.lateSubmissionMode === "KUNCI") {
+    return { lateSubmitted: false, lateSubmissionReason: null }
+  }
+
+  if (setting.lateSubmissionMode === "TANGGAL_BESOK" && IZIN_TYPES_WITH_NEXT_DAY_OPTION.has(leaveType)) {
+    const requested = (input.requestedDate ?? "").slice(0, 10)
+    if (!requested || requested <= localDateValue(now)) {
+      return {
+        error: `Batas pengajuan hari ini sudah lewat pukul ${setting.submissionCutoffTime}. Pilih tanggal mulai besok atau setelahnya.`,
+      }
+    }
+    return { lateSubmitted: false, lateSubmissionReason: null }
+  }
+
+  const reason = (input.lateReason ?? "").trim()
+  if (reason.length < LATE_REASON_MIN_LENGTH) {
+    return {
+      error: `Batas pengajuan hari ini sudah lewat pukul ${setting.submissionCutoffTime}. Isi alasan terlambat mengajukan (minimal ${LATE_REASON_MIN_LENGTH} karakter).`,
+    }
+  }
+  return { lateSubmitted: true, lateSubmissionReason: reason.slice(0, 1000) }
 }

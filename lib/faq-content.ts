@@ -163,7 +163,7 @@ export const FAQ_TOPICS: FaqTopic[] = [
       {
         q: "Saya datang terlambat. Perlu mengajukan izin?",
         a: [
-          "Ya, ajukan **Izin Terlambat** pada hari itu juga. Perhatikan batas jam pengajuannya. Lewat dari batas jam yang diatur HR, pengajuan untuk hari itu ditolak sistem.",
+          "Ya, ajukan **Izin Terlambat** pada hari itu juga. Perhatikan batas jam pengajuannya. Lewat dari batas jam yang diatur HR, tergantung pengaturan HR pengajuan itu ditolak, atau tetap bisa dikirim dengan tanda **Diajukan Terlambat** dan alasan yang wajib Anda isi.",
         ],
       },
     ],
@@ -320,7 +320,7 @@ export const FAQ_TOPICS: FaqTopic[] = [
           "Biasanya karena salah satu batasan yang diatur HR:",
           {
             list: [
-              "Lewat **batas jam pengajuan** untuk izin harian (Terlambat, Pulang Cepat, Meninggalkan Kantor).",
+              "Lewat **batas jam pengajuan** untuk izin harian (Terlambat, Pulang Cepat, Meninggalkan Kantor) yang diatur HR dengan mode **Kunci**. Pada mode lain pengajuan tetap bisa dikirim dengan tanda Diajukan Terlambat.",
               "Sudah mencapai **batas pengajuan per bulan** untuk jenis itu.",
               "Saldo cuti tidak cukup, atau syarat masa kerja belum terpenuhi.",
               "Jenis izin sedang dinonaktifkan.",
@@ -998,7 +998,7 @@ export const FAQ_TOPICS: FaqTopic[] = [
               head: ["Pengaturan", "Fungsi"],
               rows: [
                 ["Aktif/Nonaktif", "Menutup jenis izin agar tidak bisa diajukan"],
-                ["Batas Jam Pengajuan", "Izin harian ditolak bila diajukan lewat jam ini"],
+                ["Batas Jam Pengajuan", "Izin harian yang diajukan lewat jam ini mengikuti mode: Kunci (ditolak), Tandai Terlambat (wajib alasan), atau Tanggal Besok (Lembur & Sakit)"],
                 ["Batas per Bulan", "Membatasi jumlah pengajuan sebulan"],
                 ["Mengurangi Tunjangan Kehadiran", "Menentukan pengaruh izin ke payroll"],
                 ["Kop Surat Izin", "Banner di atas PDF cetak surat izin"],

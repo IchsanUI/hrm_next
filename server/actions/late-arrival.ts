@@ -11,7 +11,7 @@ import { saveUploadedFile } from "@/lib/file-upload"
 import { resolveNearestLocationLabel } from "@/lib/geo"
 import { buildRequestPublicId } from "@/lib/request-public-id"
 import { canSelfConfirmArrival } from "@/lib/late-arrival-cutoff"
-import { getIzinTypeBlockReason } from "@/lib/izin-type-settings"
+import { getIzinTypeBlockReason, resolveLateSubmission } from "@/lib/izin-type-settings"
 import { findInvalidApproverIds } from "@/lib/approval-flow-guard"
 import {
   lateArrivalRequestSchema,
@@ -39,6 +39,16 @@ export async function createLateArrivalRequestAction(
   const blockReason = await getIzinTypeBlockReason("IZIN_TERLAMBAT", session.user.employeeId)
   if (blockReason) {
     return { error: blockReason }
+  }
+
+  // Lewat batas jam harian: sesuai Pengaturan Izin, pengajuan ditandai terlambat
+  // (wajib alasan) atau dibatasi ke tanggal besok. Mode KUNCI sudah ditolak di atas.
+  const late = await resolveLateSubmission("IZIN_TERLAMBAT", {
+    lateReason: String(formData.get("lateReason") ?? ""),
+    requestedDate: null,
+  })
+  if ("error" in late) {
+    return { error: late.error }
   }
 
   const parsed = lateArrivalRequestSchema.safeParse(Object.fromEntries(formData))
@@ -156,6 +166,8 @@ export async function createLateArrivalRequestAction(
       data: {
         publicId: buildRequestPublicId("TL", sequence),
         employeeId: employee.id,
+        lateSubmitted: late.lateSubmitted,
+        lateSubmissionReason: late.lateSubmissionReason,
         reason: parsed.data.reason,
         evidenceUrl,
         locationLat,
@@ -185,7 +197,7 @@ export async function createLateArrivalRequestAction(
     await createNotification({
       userId: approverEmployee.user.id,
       title: "Pengajuan Izin Terlambat Baru",
-      message: `${employee.fullName} mengajukan izin terlambat.`,
+      message: `${employee.fullName} mengajukan izin terlambat.${late.lateSubmitted ? " (diajukan terlambat)" : ""}`,
       link: "/admin/approval-center",
     })
   }

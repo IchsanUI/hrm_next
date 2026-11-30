@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
@@ -8,9 +8,10 @@ import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import { ConsoleSignature } from "@/components/console-signature";
 import { APP_AUTHOR, APP_CREATOR } from "@/lib/app-signature";
 
-const bricolageGrotesque = Bricolage_Grotesque({
+const inter = Inter({
   variable: "--font-sans",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#172554",
+  themeColor: "#0f3b27",
 };
 
 // Script blocking kecil di <head> — dijalankan browser SEBELUM sempat
@@ -57,7 +58,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${bricolageGrotesque.variable} h-full antialiased`}
+      className={`${inter.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

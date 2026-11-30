@@ -8,7 +8,10 @@ import {
   IZIN_TYPES_WITH_CUTOFF,
   IZIN_TYPES_WITH_MONTHLY_LIMIT,
   IZIN_TYPES_ELIGIBLE_FOR_ATTENDANCE_TOGGLE,
+  IZIN_TYPES_WITH_NEXT_DAY_OPTION,
+  LATE_SUBMISSION_MODE_LABEL,
   type IzinTypeSettingRow,
+  type LateSubmissionModeValue,
 } from "@/lib/izin-type-settings-constants"
 import { LEAVE_TYPES } from "@/lib/leave-types"
 import { Button } from "@/components/ui/button"
@@ -32,6 +35,8 @@ function SettingRow({ setting }: { setting: IzinTypeSettingRow }) {
 
   const [isActive, setIsActive] = useState(setting.isActive)
   const [cutoff, setCutoff] = useState(setting.submissionCutoffTime ?? "")
+  const [lateMode, setLateMode] = useState<LateSubmissionModeValue>(setting.lateSubmissionMode)
+  const modeOptions = (["KUNCI", "TANDAI_TERLAMBAT", ...(IZIN_TYPES_WITH_NEXT_DAY_OPTION.has(setting.leaveType) ? ["TANGGAL_BESOK"] : [])]) as LateSubmissionModeValue[]
   const [limit, setLimit] = useState(setting.submissionLimitPerMonth?.toString() ?? "")
   const [reducesAttendanceAllowance, setReducesAttendanceAllowance] = useState(
     setting.reducesAttendanceAllowance
@@ -91,6 +96,27 @@ function SettingRow({ setting }: { setting: IzinTypeSettingRow }) {
                 value={cutoff}
                 onChange={(e) => setCutoff(e.target.value)}
               />
+            </div>
+          ) : null}
+
+          {hasCutoff && cutoff ? (
+            <div className="flex items-center gap-2">
+              <Label htmlFor={`late-${setting.leaveType}`} className="text-sm text-muted-foreground">
+                Setelah batas jam
+              </Label>
+              <select
+                id={`late-${setting.leaveType}`}
+                name="lateSubmissionMode"
+                value={lateMode}
+                onChange={(e) => setLateMode(e.target.value as LateSubmissionModeValue)}
+                className="h-9 rounded-lg border border-input bg-transparent px-2 text-sm dark:bg-input/30"
+              >
+                {modeOptions.map((mode) => (
+                  <option key={mode} value={mode}>
+                    {LATE_SUBMISSION_MODE_LABEL[mode]}
+                  </option>
+                ))}
+              </select>
             </div>
           ) : null}
 

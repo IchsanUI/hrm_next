@@ -54,6 +54,8 @@ export default async function UpdateDataPage() {
           groups={groups}
           fullName={employee.fullName}
           photoUrl={employee.photoUrl}
+          signatureUrl={employee.signatureUrl}
+          initialsUrl={employee.initialsUrl}
           initial={Object.fromEntries(SELF_UPDATE_TEXT_FIELD_NAMES.map((name) => [name, employee[name]]))}
           documents={{
             ktp: { label: "KTP", uploaded: !!employee.ktpFilePath },

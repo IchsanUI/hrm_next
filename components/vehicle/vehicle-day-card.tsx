@@ -83,7 +83,7 @@ export function VehicleDayCard({
                 <Wrench className="size-3" /> Servis
               </span>
             ) : busyNow ? (
-              <span className="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-medium text-blue-800 dark:bg-blue-500/15 dark:text-blue-300">
+              <span className="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-medium text-blue-800 dark:bg-sky-500/15 dark:text-sky-300">
                 Sedang dipakai
               </span>
             ) : (

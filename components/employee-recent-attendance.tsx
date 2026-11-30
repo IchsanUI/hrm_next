@@ -100,7 +100,7 @@ export function EmployeeRecentAttendance({ rows }: { rows: EmployeeAttendanceDay
                 icon={LogIn}
                 time={formatTime(row.checkIn)}
                 location={row.checkInLocation}
-                tint="text-blue-600 dark:text-blue-400"
+                tint="text-blue-600 dark:text-sky-400"
               />
               <TimeWithLocation
                 icon={LogOut}
@@ -119,7 +119,7 @@ export function EmployeeRecentAttendance({ rows }: { rows: EmployeeAttendanceDay
               icon={LogIn}
               time={formatTime(row.checkIn)}
               location={row.checkInLocation}
-              tint="text-blue-600 dark:text-blue-400"
+              tint="text-blue-600 dark:text-sky-400"
             />
 
             <TimeWithLocation
