@@ -99,6 +99,11 @@ export async function createCutiRequestAction(
 
   // Saldo dicek terhadap tahun tanggal mulai — kasus lintas tahun (Des-Jan)
   // belum ditangani presisi sampai per tahun, disederhanakan ke tahun mulai.
+  if (requestWorkingDays === 0) {
+    return {
+      error: "Tanggal yang dipilih hanya berisi akhir pekan atau hari libur (0 hari kerja), jadi tidak ada cuti yang perlu diajukan.",
+    }
+  }
   const balance = await getEmployeeLeaveBalance(employee.id, startYear)
   if (requestWorkingDays > balance.remaining) {
     return {

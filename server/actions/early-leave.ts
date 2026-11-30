@@ -9,6 +9,7 @@ import { logActivity } from "@/lib/activity-log"
 import { createNotification } from "@/lib/notifications"
 import { buildRequestPublicId } from "@/lib/request-public-id"
 import { getIzinTypeBlockReason, resolveLateSubmission } from "@/lib/izin-type-settings"
+import { currentTimeHHmm, isPlannedTimeInPast } from "@/lib/planned-time"
 import { findInvalidApproverIds } from "@/lib/approval-flow-guard"
 import {
   earlyLeaveRequestSchema,
@@ -51,6 +52,13 @@ export async function createEarlyLeaveRequestAction(
   const parsed = earlyLeaveRequestSchema.safeParse(Object.fromEntries(formData))
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Data tidak valid." }
+  }
+  // Jam rencana pulang yang sudah lewat tidak bermakna dan membuka celah
+  // pengajuan "mundur" — izin harus diajukan sebelum pegawai pulang.
+  if (isPlannedTimeInPast(parsed.data.plannedLeaveTime)) {
+    return {
+      error: `Rencana jam pulang tidak boleh lebih awal dari jam sekarang (${currentTimeHHmm()}). Pilih jam sekarang atau sesudahnya.`,
+    }
   }
 
   const employee = await prisma.employee.findUnique({

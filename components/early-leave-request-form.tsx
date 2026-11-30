@@ -1,12 +1,13 @@
 "use client"
 
-import { useActionState, useEffect } from "react"
+import { useActionState, useEffect, useState } from "react"
 import { toast } from "sonner"
 
 import {
   createEarlyLeaveRequestAction,
   type EarlyLeaveFormState,
 } from "@/server/actions/early-leave"
+import { earliestAllowedTime } from "@/lib/planned-time"
 import { Button } from "@/components/ui/button"
 import { LateSubmissionField } from "@/components/late-submission-field"
 import type { LateSubmissionContext } from "@/lib/izin-type-settings-constants"
@@ -31,6 +32,16 @@ export function EarlyLeaveRequestForm({
     if (state?.error) toast.error(state.error)
   }, [state])
 
+  // Jam terendah yang boleh dipilih = jam sekarang (− toleransi); diperbarui tiap
+  // 30 detik. Dihitung di browser agar sesuai jam pegawai; server tetap memeriksa.
+  const [minTime, setMinTime] = useState("")
+  useEffect(() => {
+    const tick = () => setMinTime(earliestAllowedTime())
+    tick()
+    const timer = setInterval(tick, 30_000)
+    return () => clearInterval(timer)
+  }, [])
+
   return (
     <Card>
       <CardHeader className="border-b">
@@ -50,7 +61,8 @@ export function EarlyLeaveRequestForm({
           <fieldset disabled={!!disabledReason} className="grid gap-5">
           <div className="grid gap-2">
             <Label htmlFor="plannedLeaveTime">Rencana Pulang Cepat Jam Berapa</Label>
-            <Input id="plannedLeaveTime" name="plannedLeaveTime" type="time" required />
+            <Input id="plannedLeaveTime" name="plannedLeaveTime" type="time" min={minTime || undefined} required />
+            <p className="text-xs text-muted-foreground">Tidak boleh lebih awal dari jam sekarang.</p>
           </div>
 
           <div className="grid gap-2">

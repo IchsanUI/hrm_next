@@ -1,12 +1,13 @@
 "use client"
 
-import { useActionState, useEffect } from "react"
+import { useActionState, useEffect, useState } from "react"
 import { toast } from "sonner"
 
 import {
   createOfficeExitRequestAction,
   type OfficeExitFormState,
 } from "@/server/actions/office-exit"
+import { earliestAllowedTime } from "@/lib/planned-time"
 import { Button } from "@/components/ui/button"
 import { LateSubmissionField } from "@/components/late-submission-field"
 import type { LateSubmissionContext } from "@/lib/izin-type-settings-constants"
@@ -36,6 +37,16 @@ export function OfficeExitRequestForm({
     if (state?.error) toast.error(state.error)
   }, [state])
 
+  // Jam terendah yang boleh dipilih = jam sekarang (− toleransi); diperbarui tiap
+  // 30 detik. Dihitung di browser agar sesuai jam pegawai; server tetap memeriksa.
+  const [minTime, setMinTime] = useState("")
+  useEffect(() => {
+    const tick = () => setMinTime(earliestAllowedTime())
+    tick()
+    const timer = setInterval(tick, 30_000)
+    return () => clearInterval(timer)
+  }, [])
+
   return (
     <Card>
       <CardHeader className="border-b">
@@ -56,7 +67,8 @@ export function OfficeExitRequestForm({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="plannedExitTime">Rencana Jam Keluar</Label>
-              <Input id="plannedExitTime" name="plannedExitTime" type="time" required />
+              <Input id="plannedExitTime" name="plannedExitTime" type="time" min={minTime || undefined} required />
+              <p className="text-xs text-muted-foreground">Tidak boleh lebih awal dari jam sekarang.</p>
             </div>
 
             <div className="grid gap-2">

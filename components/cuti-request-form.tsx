@@ -19,6 +19,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { RangeCalendar } from "@/components/range-calendar"
+import { formatShort } from "@/lib/range-calendar"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 
 const SHORT_MONTHS = [
@@ -82,6 +84,8 @@ export function CutiRequestForm({
     return countWorkingDays(new Date(startDate), new Date(endDate), excludedSet)
   }, [startDate, endDate, excludedSet])
   const exceedsBalance = workingDays > remainingBalance
+  // Rentang yang hanya berisi akhir pekan/hari libur (0 hari kerja) tidak memotong saldo — tidak ada yang diajukan.
+  const noWorkingDays = !!startDate && !!endDate && endDate >= startDate && workingDays === 0
 
   // Hari libur nasional/cuti bersama yang bertepatan dengan rentang tanggal
   // yang dipilih — Sabtu/Minggu tidak perlu disebutkan di sini karena sudah
@@ -136,32 +140,67 @@ export function CutiRequestForm({
             disabled={isFormDisabled}
             className="grid gap-5 disabled:pointer-events-none disabled:opacity-50"
           >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-2">
-              <Label htmlFor="startDate">Tanggal Mulai</Label>
-              <Input
-                id="startDate"
-                name="startDate"
-                type="date"
-                min={todayDateInputValue()}
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                required
-              />
+          <div className="grid gap-3">
+            <Label>Tanggal Cuti</Label>
+            <RangeCalendar
+              start={startDate}
+              end={endDate}
+              onChange={(from, to) => {
+                setStartDate(from)
+                setEndDate(to)
+              }}
+              minDate={todayDateInputValue()}
+              holidays={holidays}
+              balance={blockedByCutiBesar ? 0 : remainingBalance}
+              disabled={isFormDisabled}
+            />
+            <div className="grid gap-3 text-sm sm:grid-cols-3">
+              <div className="rounded-lg border bg-muted/30 px-3 py-2">
+                <p className="text-xs text-muted-foreground">Tanggal Mulai</p>
+                <p className="font-medium">{startDate ? formatShort(startDate) : "—"}</p>
+              </div>
+              <div className="rounded-lg border bg-muted/30 px-3 py-2">
+                <p className="text-xs text-muted-foreground">Tanggal Selesai</p>
+                <p className="font-medium">{endDate ? formatShort(endDate) : "—"}</p>
+              </div>
+              <div className="rounded-lg border px-3 py-2">
+                <p className="text-xs text-muted-foreground">Sisa saldo</p>
+                <p className="font-medium">
+                  {remainingBalance} hari kerja
+                  {workingDays > 0 ? (
+                    <span className={cn("ml-1 text-xs font-normal", exceedsBalance ? "text-destructive" : "text-muted-foreground")}>
+                      → {remainingBalance - workingDays} setelah cuti ini
+                    </span>
+                  ) : null}
+                </p>
+              </div>
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="endDate">Tanggal Selesai</Label>
-              <Input
-                id="endDate"
-                name="endDate"
-                type="date"
-                min={startDate || todayDateInputValue()}
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                required
-              />
-            </div>
+            {startDate || endDate ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setStartDate("")
+                  setEndDate("")
+                }}
+                className="w-fit text-xs font-medium text-primary hover:underline"
+              >
+                Ulangi pilihan tanggal
+              </button>
+            ) : null}
+            {/* Dikirim ke server action; kalender di atas tidak punya input native. */}
+            <input type="hidden" name="startDate" value={startDate} />
+            <input type="hidden" name="endDate" value={endDate} />
           </div>
+
+          {noWorkingDays ? (
+            <div className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/5 p-2.5 text-xs text-destructive">
+              <Info className="mt-0.5 size-3.5 shrink-0" />
+              <p>
+                Tanggal yang dipilih hanya berisi akhir pekan atau hari libur (0 hari kerja), jadi tidak ada cuti yang
+                perlu diajukan. Pilih tanggal yang mencakup minimal satu hari kerja.
+              </p>
+            </div>
+          ) : null}
 
           {duration > 0 ? (
             <div className="grid gap-1 text-xs text-muted-foreground">
@@ -246,7 +285,7 @@ export function CutiRequestForm({
             <p className="text-xs text-muted-foreground">Pengajuan diproses sesuai alur persetujuan yang berlaku.</p>
               <Button className="shrink-0"
                 type="submit"
-                disabled={isPending || isFormDisabled || (duration > 0 && exceedsBalance)}
+                disabled={isPending || isFormDisabled || !startDate || !endDate || noWorkingDays || (duration > 0 && exceedsBalance)}
               >
                 {isPending ? "Mengirim..." : "Ajukan Izin Cuti"}
               </Button>
