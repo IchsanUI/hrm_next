@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState, useTransition } from "react"
+import { useRouter } from "next/navigation"
 import type { LibraryCategory, LibraryTextStatus } from "@prisma/client"
 import {
   AlertTriangle,
@@ -43,18 +44,16 @@ import {
   type LibrarySettingsValues,
 } from "@/lib/library-text-labels"
 import {
-  checkLibraryPdfAction,
-  createLibraryDocumentAction,
   deleteLibraryDocumentAction,
   getLibraryPagesAction,
   getLibraryReadersAction,
   rereadLibraryTextAction,
   runLibraryOcrAction,
-  updateLibraryDocumentAction,
   updateLibrarySettingsAction,
   type LibraryPageText,
   type LibraryReader,
 } from "@/server/actions/library"
+import { postLibraryForm } from "@/lib/library-upload-client"
 import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -401,6 +400,7 @@ function LibraryFormDialog({
   const [accessEmployees, setAccessEmployees] = useState<number[]>(row?.accessEmployeeIds ?? [])
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const router = useRouter()
   const [isPending, startTransition] = useTransition()
   // Pemeriksaan file sebelum disimpan (jumlah halaman, halaman scan, batas).
   const [check, setCheck] = useState<LibraryPdfCheck | null>(null)
@@ -425,10 +425,11 @@ function LibraryFormDialog({
     setChecking(true)
     const formData = new FormData()
     formData.set("file", next)
-    checkLibraryPdfAction(formData)
+    // Lewat route API (bukan Server Action) — lihat app/api/perpustakaan/periksa/route.ts.
+    postLibraryForm<{ check?: LibraryPdfCheck; error?: string }>("/api/perpustakaan/periksa", formData)
       .then((result) => {
-        if ("error" in result) {
-          setError(result.error)
+        if (result.error || !("check" in result) || !result.check) {
+          setError(result.error ?? "File gagal diperiksa. Coba lagi.")
           setFile(null)
           return
         }
@@ -468,15 +469,16 @@ function LibraryFormDialog({
       formData.set("partNumber", partNumber)
     }
 
+    // Ada "publicId" = ubah dokumen; tidak ada = tambah. Route API, bukan Server Action.
+    if (!isNew) formData.set("publicId", row!.publicId)
     startTransition(async () => {
-      const result = isNew
-        ? await createLibraryDocumentAction(undefined, formData)
-        : await updateLibraryDocumentAction(row!.publicId, undefined, formData)
-      if (result?.error) {
+      const result = await postLibraryForm<{ error?: string; success?: boolean }>("/api/perpustakaan/simpan", formData)
+      if (result.error) {
         setError(result.error)
         return
       }
       toast.success(isNew ? "Dokumen ditambahkan ke Perpustakaan." : "Perubahan dokumen disimpan.")
+      router.refresh()
       onClose()
     })
   }
@@ -501,7 +503,7 @@ function LibraryFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form id="library-form" onSubmit={handleSubmit} className="grid gap-4">
+        <form id="library-form" onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 [&_.grid:not([class*=grid-cols])]:grid-cols-1">
           {isNew && parentOptions.length ? (
             <div className="grid gap-3 rounded-md border bg-muted/30 p-3">
               <label className="flex items-start justify-between gap-3 text-sm">

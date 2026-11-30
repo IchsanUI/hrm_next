@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
     // "An unexpected Turbopack error occurred". Dimatikan: dev start sedikit
     // lebih lambat, tapi disk aman. Hapus baris ini kalau ruang disk sudah longgar.
     turbopackFileSystemCacheForDev: false,
+    // proxy.ts ikut memproses /api/** — body di-buffer s.d. batas ini (bawaan 10 MB).
+    // Unggah PDF Perpustakaan maks. 10 MB + overhead multipart, jadi dinaikkan.
+    proxyClientMaxBodySize: "14mb",
     serverActions: {
       // Dinaikkan dari 5mb — form Lengkapi Hasil Lembur bisa kirim sampai 5
       // foto sekaligus (dikompres di browser dulu, tapi tetap perlu headroom).
