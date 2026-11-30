@@ -144,13 +144,15 @@ export default async function LoginPage({
           {reason === "idle" ? (
             <div
               role="status"
-              className="mb-6 flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-3 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+              className="mb-6 flex items-start gap-3 rounded-lg border bg-muted/50 px-4 py-3 text-sm"
             >
-              <Clock className="mt-0.5 size-4 shrink-0" />
-              <p>
-                Sesi Anda berakhir karena tidak ada aktivitas selama{" "}
-                {idleMinutes} menit. Silakan masuk kembali.
-              </p>
+              <Clock className="mt-0.5 size-4 shrink-0 text-primary" />
+              <div>
+                <p className="font-medium text-foreground">Sesi berakhir</p>
+                <p className="mt-0.5 text-muted-foreground">
+                  Anda keluar otomatis setelah {idleMinutes} menit tidak aktif. Masuk kembali untuk melanjutkan.
+                </p>
+              </div>
             </div>
           ) : null}
           <LoginForm />

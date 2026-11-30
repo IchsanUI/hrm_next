@@ -1,6 +1,16 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Lapis tambahan anti-indeks mesin pencari (selain robots.txt & meta robots):
+  // berlaku juga untuk berkas non-HTML seperti PDF dan gambar.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet, noimageindex" }],
+      },
+    ]
+  },
   experimental: {
     // Cache filesystem Turbopack untuk `next dev` (default aktif sejak
     // Next 16.1) menumpuk di .next/dev sampai ±5,5 GB dan sudah dua kali

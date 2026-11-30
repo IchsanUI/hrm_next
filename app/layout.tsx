@@ -17,6 +17,13 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "HRIS",
   description: "Sistem HRIS (Human Resource Information System) & Absensi",
+  // Sistem internal: tidak boleh muncul di hasil pencarian (Google dsb.).
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+    googleBot: { index: false, follow: false, noimageindex: true, "max-snippet": 0 },
+  },
   // Tanda tangan pembuat — tidak tampil di layar, terbaca di sumber halaman.
   authors: [{ name: APP_AUTHOR }],
   creator: APP_AUTHOR,
