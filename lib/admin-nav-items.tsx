@@ -48,10 +48,12 @@ import {
   Stethoscope,
   Car,
   ClipboardList,
+  Megaphone,
 } from "lucide-react"
 
 import type { NavEntry, NavSubItem } from "@/components/dashboard-nav"
 import type { HrMenuKey } from "@/lib/hr-menu-access"
+import { canManageAnnouncements } from "@/lib/announcement-access"
 
 // Sidebar lengkap SUPER_ADMIN/HR_ADMIN — dipakai app/admin/layout.tsx MAUPUN
 // app/pegawai/layout.tsx. Akun HR_ADMIN/SUPER_ADMIN punya identitas pegawai
@@ -69,6 +71,7 @@ export function buildAdminNavItems({
   claimReviewCount = null,
   claimPaymentCount = null,
   vehicleReviewCount = null,
+  announcementUnreadCount = 0,
 }: {
   role: "SUPER_ADMIN" | "HR_ADMIN"
   menuAccess: HrMenuKey[]
@@ -80,6 +83,8 @@ export function buildAdminNavItems({
   claimPaymentCount?: number | null
   // null = bukan petugas kendaraan (menu Kelola Kendaraan disembunyikan)
   vehicleReviewCount?: number | null
+  // pengumuman yang belum dibaca pengguna ini (badge menu Pengumuman)
+  announcementUnreadCount?: number
 }): NavEntry[] {
   function canAccess(key: HrMenuKey) {
     return role === "SUPER_ADMIN" || menuAccess.includes(key)
@@ -152,6 +157,13 @@ export function buildAdminNavItems({
             label: "Ruang Tim",
             href: "/admin/ruang-tim",
             icon: <Users2 className="size-4 shrink-0" />,
+          },
+          {
+            type: "link" as const,
+            label: "Pengumuman",
+            href: "/pegawai/pengumuman",
+            icon: <Megaphone className="size-4 shrink-0" />,
+            badge: announcementUnreadCount,
           },
           {
             type: "link" as const,
@@ -440,6 +452,15 @@ export function buildAdminNavItems({
       label: "Kelola Perpustakaan",
       href: "/admin/perpustakaan",
       icon: <BookOpen className="size-4 shrink-0" />,
+    })
+  }
+
+  if (canManageAnnouncements({ role, menuAccess })) {
+    navItems.push({
+      type: "link",
+      label: "Kelola Pengumuman",
+      href: "/admin/pengumuman",
+      icon: <Megaphone className="size-4 shrink-0" />,
     })
   }
 

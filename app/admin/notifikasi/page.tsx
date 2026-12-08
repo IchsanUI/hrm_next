@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation"
+
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { formatRelativeTime } from "@/lib/relative-time"
@@ -7,6 +9,8 @@ import type { NotificationItem } from "@/components/notifications-menu"
 
 export default async function AdminNotifikasiPage() {
   const session = await auth()
+  // Akun dengan identitas pegawai memakai halaman gabungan Pengumuman & Notifikasi.
+  if (session?.user.employeeId) redirect("/pegawai/pengumuman?tab=notifikasi")
 
   const notifications = session?.user.id
     ? await prisma.notification.findMany({

@@ -18,15 +18,18 @@ import {
   Banknote,
   Car,
   ClipboardList,
+  Megaphone,
 } from "lucide-react"
 
 import { auth } from "@/auth"
 import { DashboardShell } from "@/components/dashboard-shell"
 import { LocationPermissionPrompt } from "@/components/location-permission-prompt"
+import { AnnouncementGate } from "@/components/announcement-gate"
 import { PwaInstallBanner } from "@/components/pwa-install-banner"
 import type { NavEntry } from "@/components/dashboard-nav"
 import { buildAdminNavItems } from "@/lib/admin-nav-items"
 import { getPendingApprovalCount } from "@/lib/approval-queue"
+import { countUnreadAnnouncements } from "@/lib/announcement"
 import { getAccountingBadge, getClaimReviewerBadge } from "@/lib/health-claim"
 import { getVehicleReviewBadge } from "@/lib/vehicle-booking"
 
@@ -34,7 +37,8 @@ function buildEmployeeNavItems(
   pendingApprovalCount: number,
   claimReviewCount: number | null,
   claimPaymentCount: number | null,
-  vehicleReviewCount: number | null
+  vehicleReviewCount: number | null,
+  announcementUnreadCount: number
 ): NavEntry[] {
   return [
     {
@@ -122,6 +126,13 @@ function buildEmployeeNavItems(
     },
     {
       type: "link",
+      label: "Pengumuman",
+      href: "/pegawai/pengumuman",
+      icon: <Megaphone className="size-4 shrink-0" />,
+      badge: announcementUnreadCount,
+    },
+    {
+      type: "link",
       label: "Pinjam Mobil",
       href: "/pegawai/kendaraan",
       icon: <Car className="size-4 shrink-0" />,
@@ -193,11 +204,12 @@ export default async function EmployeeLayout({
   }
 
   const role = session.user.role
-  const [pendingApprovalCount, claimReviewCount, claimPaymentCount, vehicleReviewCount] = await Promise.all([
+  const [pendingApprovalCount, claimReviewCount, claimPaymentCount, vehicleReviewCount, announcementUnreadCount] = await Promise.all([
     getPendingApprovalCount(session.user.employeeId),
     getClaimReviewerBadge(session.user.employeeId),
     getAccountingBadge(session.user.employeeId),
     getVehicleReviewBadge(session.user.employeeId),
+    countUnreadAnnouncements(Number(session.user.id)),
   ])
   // HR_ADMIN/SUPER_ADMIN yang lagi berada di halaman self-service (mis. isi
   // form Ajukan Izin, yang cuma ada satu implementasi di bawah /pegawai/*)
@@ -215,8 +227,9 @@ export default async function EmployeeLayout({
           claimReviewCount,
           claimPaymentCount,
           vehicleReviewCount,
+          announcementUnreadCount,
         })
-      : buildEmployeeNavItems(pendingApprovalCount, claimReviewCount, claimPaymentCount, vehicleReviewCount)
+      : buildEmployeeNavItems(pendingApprovalCount, claimReviewCount, claimPaymentCount, vehicleReviewCount, announcementUnreadCount)
 
   return (
     <DashboardShell
@@ -225,7 +238,12 @@ export default async function EmployeeLayout({
       profileHref="/pegawai/profil"
       navItems={navItems}
       basePath="/pegawai"
-      floating={<LocationPermissionPrompt />}
+      floating={
+        <>
+          <LocationPermissionPrompt />
+          <AnnouncementGate />
+        </>
+      }
       banner={<PwaInstallBanner />}
     >
       {children}

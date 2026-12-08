@@ -3,7 +3,9 @@ import { redirect } from "next/navigation"
 import { auth } from "@/auth"
 import { DashboardShell } from "@/components/dashboard-shell"
 import { buildAdminNavItems } from "@/lib/admin-nav-items"
+import { AnnouncementGate } from "@/components/announcement-gate"
 import { getPendingApprovalCount } from "@/lib/approval-queue"
+import { countUnreadAnnouncements } from "@/lib/announcement"
 import { getAccountingBadge, getClaimReviewerBadge } from "@/lib/health-claim"
 import { getVehicleReviewBadge } from "@/lib/vehicle-booking"
 
@@ -35,6 +37,8 @@ export default async function AdminLayout({
   const claimPaymentCount = hasEmployeeIdentity ? await getAccountingBadge(session.user.employeeId) : null
   const vehicleReviewCount = hasEmployeeIdentity ? await getVehicleReviewBadge(session.user.employeeId) : null
 
+  const announcementUnreadCount = await countUnreadAnnouncements(Number(session.user.id))
+
   const navItems = buildAdminNavItems({
     role,
     menuAccess: session.user.menuAccess,
@@ -43,6 +47,7 @@ export default async function AdminLayout({
     claimReviewCount,
     vehicleReviewCount,
     claimPaymentCount,
+    announcementUnreadCount,
   })
 
   return (
@@ -52,6 +57,7 @@ export default async function AdminLayout({
       profileHref="/admin/profil"
       navItems={navItems}
       basePath="/admin"
+      floating={<AnnouncementGate />}
     >
       {children}
     </DashboardShell>

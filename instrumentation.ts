@@ -26,5 +26,10 @@ export async function register() {
     // isinya bisa dicari — lihat lib/library-text-scheduler.ts.
     const { startLibraryTextBackfill } = await import("@/lib/library-text-scheduler")
     startLibraryTextBackfill()
+
+    // Pengumuman: terbitkan yang terjadwal & buat draf dari catatan rilis (lihat
+    // lib/announcement-scheduler.ts) — cek tiap menit.
+    const { startAnnouncementScheduler } = await import("@/lib/announcement-scheduler")
+    startAnnouncementScheduler()
   }
 }

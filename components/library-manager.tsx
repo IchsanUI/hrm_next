@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useEffect, useMemo, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import type { LibraryCategory, LibraryTextStatus } from "@prisma/client"
@@ -109,10 +110,6 @@ const MAX_SIZE = 10 * 1024 * 1024
 function formatDate(value: string) {
   const date = value.length === 10 ? new Date(`${value}T00:00:00`) : new Date(value)
   return date.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })
-}
-
-function fileUrl(publicId: string, download = false) {
-  return `/api/perpustakaan/${publicId}/file${download ? "?download=1" : ""}`
 }
 
 export function LibraryManager({
@@ -320,7 +317,7 @@ export function LibraryManager({
                       variant="outline"
                       size="sm"
                       nativeButton={false}
-                      render={<a href={fileUrl(row.publicId)} target="_blank" rel="noopener noreferrer" />}
+                      render={<Link href={`/admin/perpustakaan/${row.publicId}`} />}
                     >
                       <Eye className="size-4" />
                       Lihat

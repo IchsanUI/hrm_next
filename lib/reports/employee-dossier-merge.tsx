@@ -265,7 +265,7 @@ export async function buildEmployeeDossierPdf({
 
   let logo: PDFImage | null = null
   try {
-    logo = await doc.embedPng(await readFile(path.join(process.cwd(), "public", "LogoSystem.png")))
+    logo = await doc.embedPng(await readFile(path.join(process.cwd(), "public", "LogoSystemDark.png")))
   } catch {
     logo = null
   }

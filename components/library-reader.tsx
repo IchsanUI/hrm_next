@@ -40,6 +40,8 @@ export type LibraryReaderProps = {
   fileUrl: string
   downloadUrl: string
   backHref: string
+  // Awalan URL pembaca untuk tombol Bagian dokumen (pegawai vs pengelola).
+  readerBasePath?: string
   citation: string
   classificationLabel: string | null
   description: string | null
@@ -826,7 +828,7 @@ function StructurePanel({
             {parts.map((p) => (
               <Link
                 key={p.publicId}
-                href={`/pegawai/perpustakaan/${p.publicId}${query ? `?q=${encodeURIComponent(query)}` : ""}`}
+                href={`${props.readerBasePath ?? "/pegawai/perpustakaan"}/${p.publicId}${query ? `?q=${encodeURIComponent(query)}` : ""}`}
                 aria-current={p.number === currentPart ? "page" : undefined}
                 className={cn(
                   "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",

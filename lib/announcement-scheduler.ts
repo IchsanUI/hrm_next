@@ -1,0 +1,42 @@
+import { ensureReleaseNoteDraft } from "@/lib/announcement-release"
+import { runScheduledAnnouncements } from "@/lib/announcement-publish"
+
+// Penjadwal Pengumuman: tiap menit menerbitkan pengumuman TERJADWAL yang
+// waktunya tiba, dan (sekali per versi) membuat draf dari catatan rilis. Pola
+// sama dengan lib/certification-reminder-scheduler.ts (setTimeout berantai,
+// dinyalakan sekali lewat instrumentation.ts, guard globalThis untuk HMR).
+const INTERVAL_MS = 60 * 1000
+const FIRST_RUN_DELAY_MS = 20 * 1000
+
+declare global {
+  var __announcementSchedulerStarted: boolean | undefined
+}
+
+let isRunning = false
+
+async function tick() {
+  if (isRunning) return
+  isRunning = true
+  try {
+    await runScheduledAnnouncements()
+    await ensureReleaseNoteDraft()
+  } catch (err) {
+    console.error("Penjadwal pengumuman gagal:", err)
+  } finally {
+    isRunning = false
+  }
+}
+
+function scheduleNext(delay: number) {
+  const timer = setTimeout(async () => {
+    await tick()
+    scheduleNext(INTERVAL_MS)
+  }, delay)
+  timer.unref?.()
+}
+
+export function startAnnouncementScheduler() {
+  if (globalThis.__announcementSchedulerStarted) return
+  globalThis.__announcementSchedulerStarted = true
+  scheduleNext(FIRST_RUN_DELAY_MS)
+}

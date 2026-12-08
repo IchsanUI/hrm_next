@@ -1,4 +1,4 @@
-import { Bell, type LucideIcon } from "lucide-react"
+import { Bell, Megaphone, type LucideIcon } from "lucide-react"
 
 import { LEAVE_TYPES } from "@/lib/leave-types"
 
@@ -24,6 +24,7 @@ const KEYWORD_TO_LEAVE_TYPE: { keyword: string; value: string }[] = [
 ]
 
 export function getNotificationIcon(title: string): LucideIcon {
+  if (title.startsWith("Pengumuman")) return Megaphone
   const match = KEYWORD_TO_LEAVE_TYPE.find((k) => title.includes(k.keyword))
   const leaveType = match ? LEAVE_TYPES.find((t) => t.value === match.value) : undefined
   return leaveType?.icon ?? Bell

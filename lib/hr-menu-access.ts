@@ -59,7 +59,10 @@ export const HR_MENU_GROUPS = [
   {
     key: "umum",
     label: "Umum",
-    items: [{ key: "umum.kendaraan", label: "Kendaraan Dinas" }],
+    items: [
+      { key: "umum.kendaraan", label: "Kendaraan Dinas" },
+      { key: "umum.pengumuman", label: "Pengumuman" },
+    ],
   },
   {
     key: "kpi",
@@ -134,6 +137,7 @@ export const HR_MENU_PATH_PREFIXES: [string, HrMenuKey][] = [
   ["/admin/alur-approval", "approval.alur"],
   ["/admin/izin/pengaturan", "approval.pengaturan"],
   ["/admin/kendaraan", "umum.kendaraan"],
+  ["/admin/pengumuman", "umum.pengumuman"],
   ["/admin/kpi/perhitungan", "kpi.perhitungan"],
   ["/admin/perpustakaan", "perpustakaan.kelola"],
   ["/admin/laporan", "laporan"],

@@ -26,16 +26,21 @@ const QUICK_ACCESS_DEFS = [
   },
 ] as const
 
-// Total pengajuan sepanjang waktu (all-time) milik pegawai ini per jenis —
-// dipakai kartu "Akses Cepat Izin" di dashboard pegawai.
-export async function getEmployeeQuickAccessCounts(employeeId: number): Promise<QuickAccessItem[]> {
+// Jumlah pengajuan BULAN BERJALAN milik pegawai ini per jenis (dihitung dari
+// tanggal dibuat, sama dengan stat "Pengajuan Bulan Ini") — dipakai kartu
+// "Akses Cepat Izin" di dashboard pegawai.
+export async function getEmployeeQuickAccessCounts(
+  employeeId: number,
+  now: Date = new Date()
+): Promise<QuickAccessItem[]> {
+  const thisMonth = { employeeId, createdAt: { gte: new Date(now.getFullYear(), now.getMonth(), 1) } }
   const [inactive, lembur, terlambat, pulangCepat, sakit, meninggalkanKantor] = await Promise.all([
     getInactiveIzinTypes(),
-    prisma.overtimeRequest.count({ where: { employeeId } }),
-    prisma.lateArrivalRequest.count({ where: { employeeId } }),
-    prisma.earlyLeaveRequest.count({ where: { employeeId } }),
-    prisma.sickLeaveRequest.count({ where: { employeeId } }),
-    prisma.officeExitRequest.count({ where: { employeeId } }),
+    prisma.overtimeRequest.count({ where: thisMonth }),
+    prisma.lateArrivalRequest.count({ where: thisMonth }),
+    prisma.earlyLeaveRequest.count({ where: thisMonth }),
+    prisma.sickLeaveRequest.count({ where: thisMonth }),
+    prisma.officeExitRequest.count({ where: thisMonth }),
   ])
   const counts = [lembur, terlambat, pulangCepat, sakit, meninggalkanKantor]
 

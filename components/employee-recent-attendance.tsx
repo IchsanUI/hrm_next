@@ -1,7 +1,6 @@
 import { LogIn, LogOut, MapPin } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
 import type { EmployeeAttendanceDayRow, EmployeeAttendanceStatus } from "@/lib/employee-dashboard-stats"
 
 const STATUS_LABEL: Record<EmployeeAttendanceStatus, string> = {
@@ -11,8 +10,15 @@ const STATUS_LABEL: Record<EmployeeAttendanceStatus, string> = {
   TIDAK_ADA_JAM_KERJA: "Jam kerja belum diatur",
 }
 
-function formatDate(date: Date) {
-  return date.toLocaleDateString("id-ID", { weekday: "short", day: "2-digit", month: "short" })
+function DateLabel({ date }: { date: Date }) {
+  const weekday = date.toLocaleDateString("id-ID", { weekday: "short" })
+  const rest = date.toLocaleDateString("id-ID", { day: "2-digit", month: "short" })
+  return (
+    <div className="leading-tight">
+      <p className="text-sm font-semibold">{rest}</p>
+      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{weekday}</p>
+    </div>
+  )
 }
 
 function formatTime(date: Date) {
@@ -21,20 +27,22 @@ function formatTime(date: Date) {
 
 function StatusBadges({ statuses }: { statuses: EmployeeAttendanceStatus[] }) {
   return (
-    <div className="flex flex-wrap justify-end gap-1">
+    <div className="flex flex-wrap justify-end gap-1 sm:justify-end">
       {statuses.map((status) => (
-        <Badge
+        <span
           key={status}
-          variant="outline"
           className={cn(
-            "text-xs",
+            "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium",
             status === "TERLAMBAT" || status === "PULANG_CEPAT"
-              ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400"
-              : "text-muted-foreground"
+              ? "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-400"
+              : status === "TEPAT_WAKTU"
+                ? "bg-primary/10 text-primary"
+                : "bg-muted text-muted-foreground"
           )}
         >
+          <span aria-hidden className="size-1.5 rounded-full bg-current" />
           {STATUS_LABEL[status]}
-        </Badge>
+        </span>
       ))}
     </div>
   )
@@ -55,9 +63,11 @@ function TimeWithLocation({
   tint: string
 }) {
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
-      <Icon className={cn("size-3.5 shrink-0", tint)} />
-      <span className="shrink-0 text-sm font-semibold tabular-nums">{time}</span>
+    <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
+      <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full", tint)}>
+        <Icon className="size-3.5" />
+      </span>
+      <span className="w-11 shrink-0 text-sm font-semibold tabular-nums text-foreground">{time}</span>
       {location ? (
         <span className="flex min-w-0 items-center gap-0.5 text-xs text-muted-foreground">
           <MapPin className="size-3 shrink-0" />
@@ -78,11 +88,11 @@ export function EmployeeRecentAttendance({ rows }: { rows: EmployeeAttendanceDay
   }
 
   return (
-    <div className="grid max-h-[26rem] gap-1 overflow-y-auto pr-1">
+    <div className="divide-y">
       {rows.map((row, index) => (
         <div
           key={index}
-          className="rounded-lg px-1.5 py-2.5 transition-colors hover:bg-muted/60"
+          className="px-1 py-3 transition-colors first:pt-0 last:pb-0 hover:bg-muted/40"
         >
           {/* Mobile (<sm): ditumpuk 2 baris — kolom grid 4-in-a-row versi
               desktop kepepet jadi terlalu sempit di layar HP, angka jamnya
@@ -92,41 +102,41 @@ export function EmployeeRecentAttendance({ rows }: { rows: EmployeeAttendanceDay
               diperas 4 kolom sekaligus. */}
           <div className="flex flex-col gap-1.5 sm:hidden">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-medium">{formatDate(row.date)}</p>
+              <DateLabel date={row.date} />
               <StatusBadges statuses={row.statuses} />
             </div>
-            <div className="flex items-center gap-4">
+            <div className="grid grid-cols-2 gap-3">
               <TimeWithLocation
                 icon={LogIn}
                 time={formatTime(row.checkIn)}
                 location={row.checkInLocation}
-                tint="text-blue-600 dark:text-sky-400"
+                tint="bg-primary/10 text-primary"
               />
               <TimeWithLocation
                 icon={LogOut}
                 time={row.checkOut ? formatTime(row.checkOut) : "-"}
                 location={row.checkOutLocation}
-                tint="text-muted-foreground"
+                tint="bg-muted text-muted-foreground"
               />
             </div>
           </div>
 
           {/* Desktop (sm+): satu baris 4 kolom seperti semula, cukup lebar. */}
-          <div className="hidden sm:grid sm:grid-cols-[5.5rem_1fr_1fr_auto] sm:items-center sm:gap-3">
-            <p className="shrink-0 text-sm font-medium">{formatDate(row.date)}</p>
+          <div className="hidden sm:grid sm:grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)_7rem] sm:items-center sm:gap-3">
+            <DateLabel date={row.date} />
 
             <TimeWithLocation
               icon={LogIn}
               time={formatTime(row.checkIn)}
               location={row.checkInLocation}
-              tint="text-blue-600 dark:text-sky-400"
+              tint="bg-primary/10 text-primary"
             />
 
             <TimeWithLocation
               icon={LogOut}
               time={row.checkOut ? formatTime(row.checkOut) : "-"}
               location={row.checkOutLocation}
-              tint="text-muted-foreground"
+              tint="bg-muted text-muted-foreground"
             />
 
             <StatusBadges statuses={row.statuses} />

@@ -15,7 +15,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "HRIS",
+  title: "HRIS Bank Gresik",
   description: "Sistem HRIS (Human Resource Information System) & Absensi",
   // Sistem internal: tidak boleh muncul di hasil pencarian (Google dsb.).
   robots: {

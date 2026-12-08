@@ -9,6 +9,9 @@ const HOUR_MS = 3_600_000
 function hourLabel(iso: string) {
   return new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
 }
+function dayLabel(iso: string) {
+  return new Date(iso).toLocaleDateString("id-ID", { day: "2-digit", month: "short" })
+}
 
 // Batas atas sumbu Y yang "rapi" (1, 2, 5, 10, 20, 50, ...) supaya garis
 // bantu punya angka bulat.
@@ -25,7 +28,11 @@ function niceMax(value: number) {
 // aksen, kolom tipis dengan jarak antar-kolom. Jam tanpa aktivitas tetap
 // digambar sebagai stub tipis supaya struktur 24 slot terbaca. Detail per
 // jam lewat tooltip saat hover/fokus.
-export function HourlyActivityChart({ buckets }: { buckets: HourBucket[] }) {
+// mode "day": satu kolom = satu hari (dipakai rentang 7/30 hari di Dashboard
+// Super Admin); label sumbu & tooltip menyesuaikan.
+export function HourlyActivityChart({ buckets, mode = "hour" }: { buckets: HourBucket[]; mode?: "hour" | "day" }) {
+  const label = mode === "day" ? dayLabel : hourLabel
+  const labelEvery = mode === "day" ? (buckets.length > 10 ? 5 : 1) : 6
   const [active, setActive] = useState<number | null>(null)
   const peak = Math.max(0, ...buckets.map((b) => b.count))
   const yMax = niceMax(peak)
@@ -60,7 +67,7 @@ export function HourlyActivityChart({ buckets }: { buckets: HourBucket[] }) {
         <div
           className="absolute inset-0 flex items-end"
           role="list"
-          aria-label="Aktivitas per jam, 24 jam terakhir"
+          aria-label={mode === "day" ? `Aktivitas per hari, ${buckets.length} hari terakhir` : "Aktivitas per jam, 24 jam terakhir"}
           onMouseLeave={() => setActive(null)}
         >
           {buckets.map((bucket, i) => {
@@ -75,7 +82,7 @@ export function HourlyActivityChart({ buckets }: { buckets: HourBucket[] }) {
                 onMouseEnter={() => setActive(i)}
                 onFocus={() => setActive(i)}
                 onBlur={() => setActive(null)}
-                aria-label={`${hourLabel(bucket.hourStart)}: ${bucket.count} aktivitas`}
+                aria-label={`${label(bucket.hourStart)}: ${bucket.count} aktivitas`}
               >
                 {bucket.count === 0 ? (
                   <span className="h-[2px] w-full max-w-4 rounded-full bg-muted-foreground/20" />
@@ -101,8 +108,14 @@ export function HourlyActivityChart({ buckets }: { buckets: HourBucket[] }) {
             style={{ left: `${((active + 0.5) / buckets.length) * 100}%` }}
           >
             <p className="text-muted-foreground">
-              {hourLabel(activeBucket.hourStart)}–
-              {hourLabel(new Date(new Date(activeBucket.hourStart).getTime() + HOUR_MS).toISOString())}
+              {mode === "day" ? (
+                dayLabel(activeBucket.hourStart)
+              ) : (
+                <>
+                  {hourLabel(activeBucket.hourStart)}–
+                  {hourLabel(new Date(new Date(activeBucket.hourStart).getTime() + HOUR_MS).toISOString())}
+                </>
+              )}
             </p>
             <p className="font-semibold tabular-nums">{activeBucket.count} aktivitas</p>
             {activeBucket.failed > 0 ? (
@@ -117,7 +130,7 @@ export function HourlyActivityChart({ buckets }: { buckets: HourBucket[] }) {
       <div className="mt-1.5 flex text-[10px] tabular-nums text-muted-foreground">
         {buckets.map((bucket, i) => (
           <span key={bucket.hourStart} className="flex-1 text-center">
-            {i === buckets.length - 1 ? "Kini" : i % 6 === 0 ? hourLabel(bucket.hourStart) : ""}
+            {i === buckets.length - 1 ? (mode === "day" ? "Hari ini" : "Kini") : i % labelEvery === 0 ? label(bucket.hourStart) : ""}
           </span>
         ))}
       </div>

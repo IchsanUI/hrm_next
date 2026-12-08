@@ -4,7 +4,7 @@ import { AboutAppBadge } from "@/components/about-app-badge"
 
 // Identitas aplikasi di atas sidebar (desktop & mobile): logo, singkatan,
 // versi, dan kepanjangannya — satu tempat, tidak diulang di bawah.
-export function SidebarBrand({ logoSize = 40 }: { logoSize?: number }) {
+export function SidebarBrand({ logoSize = 54 }: { logoSize?: number }) {
   return (
     <div className="flex items-center gap-3">
       <Image src="/LogoSystemWhite.png" alt="Logo" width={logoSize} height={logoSize} className="shrink-0" />

@@ -91,14 +91,15 @@ model User {
   totpSecret         String?
   totpEnabledAt      DateTime?
 
-  role              Role               @relation(fields: [roleId], references: [id])
-  employee          Employee?          @relation(fields: [employeeId], references: [id])
-  activityLogs      ActivityLog[]
-  notifications     Notification[]
-  pushSubscriptions PushSubscription[]
-  backups           Backup[]
-  totpRecoveryCodes TotpRecoveryCode[]
-  passwordHistory   PasswordHistory[]
+  role                   Role                    @relation(fields: [roleId], references: [id])
+  employee               Employee?               @relation(fields: [employeeId], references: [id])
+  activityLogs           ActivityLog[]
+  notifications          Notification[]
+  pushSubscriptions      PushSubscription[]
+  backups                Backup[]
+  totpRecoveryCodes      TotpRecoveryCode[]
+  passwordHistory        PasswordHistory[]
+  announcementRecipients AnnouncementRecipient[]
 
   @@map("users")
 }
@@ -441,9 +442,10 @@ model Department {
   createdAt      DateTime @default(now())
   createdBy      String?
 
-  headEmployee  Employee?               @relation("DepartmentHead", fields: [headEmployeeId], references: [id])
-  employees     Employee[]              @relation("DepartmentEmployees")
-  libraryAccess LibraryDocumentAccess[] @relation("DepartmentLibraryAccess")
+  headEmployee        Employee?               @relation("DepartmentHead", fields: [headEmployeeId], references: [id])
+  employees           Employee[]              @relation("DepartmentEmployees")
+  libraryAccess       LibraryDocumentAccess[] @relation("DepartmentLibraryAccess")
+  announcementTargets AnnouncementTarget[]    @relation("DepartmentAnnouncementTargets")
 
   @@map("departments")
 }
@@ -649,6 +651,7 @@ model Employee {
   issueReports                     IssueReport[]                     @relation("EmployeeIssueReports")
   libraryReads                     LibraryDocumentRead[]             @relation("EmployeeLibraryReads")
   libraryAccess                    LibraryDocumentAccess[]           @relation("EmployeeLibraryAccess")
+  announcementTargets              AnnouncementTarget[]              @relation("EmployeeAnnouncementTargets")
   certifications                   EmployeeCertification[]           @relation("EmployeeCertifications")
   healthClaims                     HealthClaim[]                     @relation("EmployeeHealthClaims")
   healthClaimStaffRoles            HealthClaimStaff[]                @relation("EmployeeHealthClaimStaff")
@@ -3457,4 +3460,119 @@ model OrgExternalNode {
   childExternals OrgExternalNode[] @relation("OrgExternalTree")
 
   @@map("org_external_nodes")
+}
+
+// ─── Pengumuman (docs/prd-pengumuman.md) ───────────────────────────────────
+enum AnnouncementCategory {
+  PEMBARUAN_SISTEM
+  PEMELIHARAAN
+  KEPEGAWAIAN
+  UMUM
+  MENDESAK
+}
+
+enum AnnouncementAudience {
+  SEMUA
+  BAGIAN
+  ORANG
+}
+
+enum AnnouncementStatus {
+  DRAF
+  TERJADWAL
+  TERBIT
+  DITARIK
+}
+
+enum AnnouncementAttachmentKind {
+  PDF
+  GAMBAR
+}
+
+model Announcement {
+  id              Int                  @id @default(autoincrement())
+  publicId        String               @unique @default(cuid())
+  title           String               @db.VarChar(200)
+  body            String               @db.Text
+  category        AnnouncementCategory @default(UMUM)
+  // "Penting": disematkan di dashboard penerima sampai dibaca / berakhir.
+  pinned          Boolean              @default(false)
+  // Wajib baca: tampil sebagai jendela sampai penerima menekan "Saya sudah membaca".
+  mustAcknowledge Boolean              @default(false)
+  linkUrl         String?              @db.VarChar(500)
+  audience        AnnouncementAudience @default(SEMUA)
+  status          AnnouncementStatus   @default(DRAF)
+  // Nama unit pengirim yang ditampilkan ke penerima ("Admin Sistem", "Personalia").
+  senderUnit      String               @db.VarChar(100)
+  createdByUserId Int?
+  createdByName   String // snapshot username pembuat
+  publishedAt     DateTime?
+  expiresAt       DateTime?
+  editedAt        DateTime?
+  withdrawnAt     DateTime?
+  withdrawnReason String?              @db.VarChar(500)
+  // Jadwal tayang: status TERJADWAL terbit otomatis pada waktu ini
+  // (lib/announcement-scheduler.ts). submittedAt = saat diterbitkan/dijadwalkan
+  // (dasar batas kirim harian HR). lastReminderAt = pengingat terakhir.
+  // releaseVersion = draf otomatis dari catatan rilis (lib/release-notes.ts).
+  scheduledAt     DateTime?
+  submittedAt     DateTime?
+  lastReminderAt  DateTime?
+  releaseVersion  String?              @unique @db.VarChar(20)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  targets     AnnouncementTarget[]
+  attachments AnnouncementAttachment[]
+  recipients  AnnouncementRecipient[]
+
+  @@index([status, publishedAt])
+  @@map("announcements")
+}
+
+model AnnouncementTarget {
+  id             Int  @id @default(autoincrement())
+  announcementId Int
+  departmentId   Int?
+  employeeId     Int?
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  department   Department?  @relation("DepartmentAnnouncementTargets", fields: [departmentId], references: [id], onDelete: Cascade)
+  employee     Employee?    @relation("EmployeeAnnouncementTargets", fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([announcementId])
+  @@map("announcement_targets")
+}
+
+model AnnouncementAttachment {
+  id             Int                        @id @default(autoincrement())
+  announcementId Int
+  kind           AnnouncementAttachmentKind
+  originalName   String
+  storedName     String                     @unique
+  mimeType       String
+  sizeBytes      Int
+  createdAt      DateTime                   @default(now())
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@index([announcementId])
+  @@map("announcement_attachments")
+}
+
+// Daftar penerima = snapshot saat terbit.
+model AnnouncementRecipient {
+  id             Int       @id @default(autoincrement())
+  announcementId Int
+  userId         Int
+  readAt         DateTime?
+  acknowledgedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, userId])
+  @@index([userId, readAt])
+  @@map("announcement_recipients")
 }

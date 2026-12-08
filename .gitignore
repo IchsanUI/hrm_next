@@ -54,6 +54,8 @@ next-env.d.ts
 /storage/dokumen-pegawai
 # PDF Perpustakaan (lib/library-storage.ts)
 /storage/perpustakaan
+# Lampiran Pengumuman (lib/announcement-storage.ts)
+/storage/pengumuman
 # Scan sertifikat pegawai (lib/certificate-storage.ts)
 /storage/sertifikat-pegawai
 # Bukti klaim kesehatan (lib/health-claim-storage.ts)

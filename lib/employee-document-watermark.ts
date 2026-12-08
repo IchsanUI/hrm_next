@@ -26,7 +26,7 @@ export type WatermarkContext = {
   ownerNumber: string
 }
 
-const LOGO_PATH = path.join(process.cwd(), "public", "LogoSystem.png")
+const LOGO_PATH = path.join(process.cwd(), "public", "LogoSystemDark.png")
 
 function formatStamp(date: Date) {
   return date.toLocaleString("id-ID", {

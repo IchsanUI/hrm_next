@@ -26,7 +26,7 @@ let logoCache: Buffer | null | undefined
 function logoBuffer() {
   if (logoCache === undefined) {
     try {
-      logoCache = readFileSync(path.join(process.cwd(), "public", "LogoSystem.png"))
+      logoCache = readFileSync(path.join(process.cwd(), "public", "LogoSystemDark.png"))
     } catch {
       logoCache = null
     }

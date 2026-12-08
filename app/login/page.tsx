@@ -78,12 +78,12 @@ export default async function LoginPage({
             heading "Masuk" di panel form (lihat bawah), bukan di sini. */}
         <div className="absolute top-8 left-8 hidden items-center gap-2 lg:flex">
           <Image
-            src="/LogoSystem.png"
+            src="/LogoSystemWhite.png"
             alt="Logo"
-            width={32}
-            height={32}
+            width={46}
+            height={46}
             className="shrink-0"
-            style={{ filter: "drop-shadow(0 1px 6px rgba(0,0,0,0.45))" }}
+            style={{ filter: "drop-shadow(0 1px 5px rgba(0,0,0,0.55))" }}
           />
           <div className="text-left leading-tight">
             <p

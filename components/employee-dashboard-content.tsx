@@ -32,7 +32,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { EmployeeIzinQuickAccess } from "@/components/employee-izin-quick-access";
 import { AttendanceNotLinkedNotice } from "@/components/attendance-not-linked-notice";
 import { EmployeeRecentAttendance } from "@/components/employee-recent-attendance";
-import { TeamFeedPreviewCard } from "@/components/team-feed-preview-card";
+import { AnnouncementPinnedCards } from "@/components/announcement-pinned-cards";
+import { EmployeeIzinHistoryCard } from "@/components/employee-izin-history-card";
 import { BirthdayTomorrowCard } from "@/components/birthday-tomorrow-card";
 import Link from "next/link";
 import { LiveClock } from "@/components/live-clock";
@@ -155,6 +156,8 @@ export async function EmployeeDashboardContent() {
           <LiveClock />
         </div>
       </div>
+
+      <AnnouncementPinnedCards userId={Number(session!.user.id)} />
 
       {/* Hero: kartu profil + absensi hari ini (2/3 lebar) dan ringkasan
           statistik bersusun (1/3 lebar); di mobile keduanya ditumpuk. */}
@@ -293,7 +296,7 @@ export async function EmployeeDashboardContent() {
 
       <BirthdayTomorrowCard birthdays={birthdayTomorrow} viewerEmployeeId={employee.id} />
 
-      <div className="grid items-start gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         {employee.pinAttendance ? (
           <Card>
             <CardHeader className="flex flex-row items-start justify-between gap-2">
@@ -327,7 +330,7 @@ export async function EmployeeDashboardContent() {
           </Card>
         )}
 
-        <TeamFeedPreviewCard employeeId={employee.id} />
+        <EmployeeIzinHistoryCard employeeId={employee.id} />
       </div>
     </div>
   );
