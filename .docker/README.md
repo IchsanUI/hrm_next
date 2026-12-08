@@ -65,6 +65,7 @@ manual dulu — volume ini isinya data sungguhan:
 | `app_public_uploads` | Foto pegawai, kop surat, bukti evidence, dll |
 | `app_storage_dokumen_pegawai` | KTP, KK, NPWP, Surat Nikah, Akta Kelahiran |
 | `app_storage_perpustakaan` | PDF Perpustakaan |
+| `app_storage_pengumuman` | Lampiran Pengumuman (PDF/gambar) |
 | `app_storage_sertifikat` | Scan sertifikat pegawai |
 | `app_storage_klaim_kesehatan` | Bukti klaim kesehatan & bukti pembayaran |
 | `app_storage_archives` | File arsip data lama |
