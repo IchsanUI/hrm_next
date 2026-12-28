@@ -63,6 +63,8 @@ export async function createSpecialLeaveRequestAction(
       department: { select: { headEmployeeId: true } },
       allowSpecialLeaveExceptionHaji: true,
       allowSpecialLeaveExceptionUmroh: true,
+      priorHajiYear: true,
+      priorUmrohYear: true,
     },
   })
   if (!employee) {
@@ -81,16 +83,22 @@ export async function createSpecialLeaveRequestAction(
       status: { in: ["PENDING_APPROVAL", "REVISI", "APPROVED"] },
     },
   })
+  // Riwayat sebelum HRIS (migrasi sistem lama) juga dihitung memakai jatah.
+  const priorYear = parsed.data.type === "HAJI" ? employee.priorHajiYear : employee.priorUmrohYear
   const hasException =
     parsed.data.type === "HAJI"
       ? employee.allowSpecialLeaveExceptionHaji
       : employee.allowSpecialLeaveExceptionUmroh
-  if (existingUsage && !hasException) {
+  const alreadyUsed = Boolean(existingUsage) || priorYear !== null
+  if (alreadyUsed && !hasException) {
+    const detail = existingUsage
+      ? "dan Anda sudah pernah mengajukan sebelumnya"
+      : `dan tercatat sudah pernah diambil (sebelum HRIS, tahun ${priorYear})`
     return {
-      error: `${typeLabel} hanya bisa diambil 1x seumur bekerja (Pasal 41), dan Anda sudah pernah mengajukan sebelumnya. Hubungi HR/Admin kalau ini pengecualian.`,
+      error: `${typeLabel} hanya bisa diambil 1x seumur bekerja (Pasal 41), ${detail}. Hubungi HR/Admin kalau ini pengecualian.`,
     }
   }
-  const isException = Boolean(existingUsage && hasException)
+  const isException = alreadyUsed && hasException
 
   const supportingDocumentUrl = await saveUploadedFile(
     file,

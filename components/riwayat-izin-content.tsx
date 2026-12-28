@@ -168,6 +168,61 @@ function buildColumns(
   ]
 }
 
+// Tampilan kartu untuk HP (DataTable renderMobileCard) — isi sama dengan
+// kolom tabel, tanpa perlu geser ke samping.
+function IzinHistoryCard({
+  row,
+  basePath,
+  onDeleteClick,
+}: {
+  row: IzinHistoryRow
+  basePath: string
+  onDeleteClick: (row: IzinHistoryRow) => void
+}) {
+  return (
+    <div className="grid gap-2 rounded-md border p-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-medium leading-tight">{row.type}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{row.date}</p>
+        </div>
+        <Badge variant={izinStatusVariant(row.kind, row.status, row.pendingSecondaryStep)} className="shrink-0">
+          {izinStatusLabel(row.kind, row.status, row.pendingSecondaryStep)}
+        </Badge>
+      </div>
+      {row.lateSubmitted ? (
+        <Badge
+          variant="outline"
+          className="w-fit border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+        >
+          Terlambat Diajukan
+        </Badge>
+      ) : null}
+      {row.summary ? <p className="line-clamp-2 text-sm text-muted-foreground">{row.summary}</p> : null}
+      <div className="flex items-center justify-between gap-2 border-t pt-2">
+        <span className={stepLabelClassName(row.stepLabel).replace("text-sm", "text-xs")}>{row.stepLabel}</span>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" render={<Link href={detailHref(basePath, row)} />} nativeButton={false}>
+            <Eye className="size-3.5" />
+            Detail
+          </Button>
+          {row.canDelete ? (
+            <Button
+              variant="destructive"
+              size="icon-sm"
+              aria-label="Hapus"
+              title="Hapus"
+              onClick={() => onDeleteClick(row)}
+            >
+              <Trash2 className="size-3.5" />
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function RiwayatIzinContent({
   izinRequests,
   basePath,
@@ -193,6 +248,7 @@ export function RiwayatIzinContent({
         searchPlaceholder="Cari riwayat izin..."
         emptyMessage="Belum ada pengajuan izin."
         toolbarEnd={filters}
+        renderMobileCard={(row) => <IzinHistoryCard row={row} basePath={basePath} onDeleteClick={setDeleting} />}
       />
 
       <AlertDialog

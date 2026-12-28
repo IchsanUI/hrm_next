@@ -79,7 +79,7 @@ const SURAT_KEHADIRAN: SuratReportOption[] = [
     label: "Export Data Mentah",
     downloadPath: "/api/laporan/absensi-mentah",
     formatDescription:
-      "Satu baris per tap mesin fingerprint (Waktu, PIN, Nama Terhubung, Nama Mesin, Lokasi, Catatan, Jenis, Verifikasi) apa adanya tanpa diringkas — untuk audit/arsip, diurutkan berdasarkan Nama (Mesin).",
+      "Satu baris per tap mesin fingerprint apa adanya tanpa diringkas (No, PIN, Nama, Lokasi, Tanggal, Jam, Verifikasi, Tipe) — format sama dengan ekspor mesin, untuk audit/arsip, diurutkan berdasarkan Nama lalu waktu.",
     withEmployeeFilter: true,
     withMonthRange: true,
   },

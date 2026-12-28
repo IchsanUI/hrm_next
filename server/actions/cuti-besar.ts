@@ -61,6 +61,7 @@ export async function createCutiBesarRequestAction(
       departmentId: true,
       department: { select: { headEmployeeId: true } },
       allowCutiBesarException: true,
+      priorCutiBesarCount: true,
     },
   })
   if (!employee) {
@@ -74,13 +75,15 @@ export async function createCutiBesarRequestAction(
     where: { employeeId: employee.id, status: { in: ["PENDING_APPROVAL", "REVISI", "APPROVED"] } },
     select: { status: true },
   })
-  const installmentsUsed = priorRequests.length
+  // + Cuti Besar yang sudah diambil sebelum HRIS (migrasi sistem lama).
+  const installmentsUsed = priorRequests.length + employee.priorCutiBesarCount
   const years = tenureYears(employee.startDate, new Date(`${parsed.data.startDate}T00:00:00.000Z`))
 
   const eligibility = checkCutiBesarEligibility({
     installmentsUsed,
     tenureYearsNow: years,
-    firstInstallmentApproved: priorRequests.some((r) => r.status === "APPROVED"),
+    firstInstallmentApproved:
+      employee.priorCutiBesarCount > 0 || priorRequests.some((r) => r.status === "APPROVED"),
     hasException: employee.allowCutiBesarException,
   })
   if (!eligibility.eligible) {

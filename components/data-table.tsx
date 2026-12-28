@@ -33,6 +33,7 @@ export function DataTable<TData>({
   emptyMessage = "Belum ada data.",
   pageSize = 10,
   toolbarEnd,
+  renderMobileCard,
 }: {
   columns: ColumnDef<TData, unknown>[]
   data: TData[]
@@ -41,6 +42,10 @@ export function DataTable<TData>({
   pageSize?: number
   // Konten tambahan (mis. filter tanggal) di ujung kanan baris pencarian.
   toolbarEnd?: ReactNode
+  // Opsional: tampilan kartu untuk layar kecil (< md). Kalau diisi, tabel
+  // disembunyikan di HP dan diganti daftar kartu ini — pencarian & paginasi
+  // tetap sama — supaya tidak perlu geser ke samping.
+  renderMobileCard?: (row: TData) => ReactNode
 }) {
   const [globalFilter, setGlobalFilter] = useState("")
 
@@ -66,12 +71,22 @@ export function DataTable<TData>({
           placeholder={searchPlaceholder}
           value={globalFilter}
           onChange={(event) => table.setGlobalFilter(event.target.value)}
-          className="max-w-sm"
+          className="w-full sm:max-w-sm"
         />
         {toolbarEnd}
       </div>
 
-      <div className="rounded-md border">
+      {renderMobileCard ? (
+        <div className="grid gap-2 md:hidden">
+          {rows.length ? (
+            rows.map((row) => <div key={row.id}>{renderMobileCard(row.original)}</div>)
+          ) : (
+            <p className="rounded-md border px-3 py-6 text-center text-sm text-muted-foreground">{emptyMessage}</p>
+          )}
+        </div>
+      ) : null}
+
+      <div className={renderMobileCard ? "hidden rounded-md border md:block" : "rounded-md border"}>
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (

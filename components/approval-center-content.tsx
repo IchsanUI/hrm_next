@@ -709,6 +709,72 @@ export function ApprovalCenterContent({
     },
   ]
 
+  function renderQueueCard(row: ApprovalQueueRow) {
+    const reason = batchIneligibleReason(row)
+    return (
+      <div className="grid gap-2 rounded-md border p-3">
+        <div className="flex items-start gap-3">
+          <Checkbox
+            aria-label={`Pilih pengajuan ${row.applicant}`}
+            checked={selected.has(rowKey(row))}
+            onCheckedChange={(checked) => toggleOne(row, checked === true)}
+            disabled={reason !== null}
+            title={reason ?? undefined}
+            className="mt-0.5 size-5"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="font-medium leading-tight">{row.applicant}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+              <Badge variant="secondary">{row.type}</Badge>
+              {row.lateSubmitted ? (
+                <Badge
+                  variant="outline"
+                  className="border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+                >
+                  Terlambat Diajukan
+                </Badge>
+              ) : null}
+              <span className="text-muted-foreground">{row.date}</span>
+            </div>
+          </div>
+        </div>
+        {row.summary ? <p className="line-clamp-2 text-sm text-muted-foreground">{row.summary}</p> : null}
+        {row.lateSubmitted && row.lateSubmissionReason ? (
+          <p className="text-xs text-amber-700 dark:text-amber-300">Alasan terlambat: {row.lateSubmissionReason}</p>
+        ) : null}
+        <div className="flex flex-wrap justify-end gap-2 border-t pt-2">
+          <ApprovalActions row={row} basePath={basePath} />
+        </div>
+      </div>
+    )
+  }
+
+  function renderHistoryCard(row: ApprovalHistoryRow) {
+    return (
+      <div className="grid gap-2 rounded-md border p-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="font-medium leading-tight">{row.applicant}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {row.type} · {row.date}
+            </p>
+          </div>
+          <Badge variant={HISTORY_STATUS_VARIANT[row.status]} className="shrink-0">
+            {HISTORY_STATUS_LABEL[row.status]}
+          </Badge>
+        </div>
+        {row.summary ? <p className="line-clamp-2 text-sm text-muted-foreground">{row.summary}</p> : null}
+        <div className="flex items-center justify-between gap-2 border-t pt-2">
+          <span className="text-xs text-muted-foreground">Diproses {row.actedAt}</span>
+          <Button variant="outline" size="sm" render={<Link href={detailHref(basePath, row)} />} nativeButton={false}>
+            <Eye className="size-3.5" />
+            Detail
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
   const statCards = [
     { label: "Menunggu Approval", value: stats.pending, icon: Clock },
     { label: "Disetujui Bulan Ini", value: stats.approvedThisMonth, icon: CheckCircle2 },
@@ -757,18 +823,18 @@ export function ApprovalCenterContent({
         approval.
       </p>
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-4">
         {statCards.map((stat) => {
           const Icon = stat.icon
           return (
             <Card key={stat.label}>
-              <CardContent className="flex items-center gap-3 py-5">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                  <Icon className="size-5" />
+              <CardContent className="flex flex-col items-center gap-1.5 px-2 py-3 text-center sm:flex-row sm:gap-3 sm:px-4 sm:py-5 sm:text-left">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary sm:size-10">
+                  <Icon className="size-4 sm:size-5" />
                 </span>
-                <div>
-                  <p className="text-xs text-muted-foreground">{stat.label}</p>
-                  <p className="text-xl font-bold">{stat.value}</p>
+                <div className="min-w-0">
+                  <p className="text-xl font-bold sm:order-2">{stat.value}</p>
+                  <p className="text-[11px] leading-tight text-muted-foreground sm:order-1 sm:text-xs">{stat.label}</p>
                 </div>
               </CardContent>
             </Card>
@@ -777,7 +843,7 @@ export function ApprovalCenterContent({
       </div>
 
       <Tabs defaultValue="antrian">
-        <TabsList>
+        <TabsList className="w-full sm:w-fit">
           <TabsTrigger value="antrian">Menunggu Approval</TabsTrigger>
           <TabsTrigger value="riwayat">Riwayat Approval</TabsTrigger>
         </TabsList>
@@ -808,11 +874,23 @@ export function ApprovalCenterContent({
             rows={selectedRows}
             onDone={handleBatchDone}
           />
+          {eligibleRows.length > 0 ? (
+            <label className="mb-2 flex items-center gap-2 text-sm md:hidden">
+              <Checkbox
+                aria-label="Pilih semua pengajuan"
+                checked={allSelected}
+                onCheckedChange={(checked) => toggleAll(checked === true)}
+                className="size-5"
+              />
+              Pilih semua yang bisa disetujui sekaligus
+            </label>
+          ) : null}
           <DataTable
             columns={columns}
             data={queue}
             searchPlaceholder="Cari pemohon, jenis izin..."
             emptyMessage="Tidak ada pengajuan yang menunggu approval Anda."
+            renderMobileCard={renderQueueCard}
           />
         </TabsPanel>
 
@@ -823,6 +901,7 @@ export function ApprovalCenterContent({
             searchPlaceholder="Cari pemohon, jenis izin..."
             emptyMessage="Belum ada riwayat approval pada rentang tanggal ini."
             toolbarEnd={dateRangeFilter}
+            renderMobileCard={renderHistoryCard}
           />
         </TabsPanel>
       </Tabs>

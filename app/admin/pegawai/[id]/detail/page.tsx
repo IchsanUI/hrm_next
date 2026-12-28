@@ -606,6 +606,8 @@ export default async function PegawaiDetailPage({
               employeeId={employee.id}
               usedHaji={usedHaji}
               usedUmroh={usedUmroh}
+              priorHajiYear={employee.priorHajiYear}
+              priorUmrohYear={employee.priorUmrohYear}
               exceptionHaji={employee.allowSpecialLeaveExceptionHaji}
               exceptionUmroh={employee.allowSpecialLeaveExceptionUmroh}
             />
@@ -613,6 +615,7 @@ export default async function PegawaiDetailPage({
             <CutiBesarExceptionCard
               employeeId={employee.id}
               installmentsUsed={cutiBesarInstallmentsUsed}
+              priorCount={employee.priorCutiBesarCount}
               exceptionEnabled={employee.allowCutiBesarException}
             />
           </TabsPanel>

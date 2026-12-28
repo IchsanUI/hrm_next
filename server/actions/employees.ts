@@ -549,6 +549,54 @@ export async function toggleCutiBesarExceptionAction(employeeId: number, enabled
   revalidatePath(`/admin/pegawai/${employee.publicId}/detail`)
 }
 
+// Riwayat SEBELUM HRIS (migrasi sistem lama). Haji/Umroh: isi tahun = jatah
+// 1x sudah terpakai, null = hapus penanda. Cuti Besar: jumlah yang sudah
+// diambil sebelum HRIS (0-2), ditambahkan ke hitungan pengajuan di HRIS.
+export async function setPriorLeaveHistoryAction(
+  employeeId: number,
+  input:
+    | { kind: "HAJI" | "UMROH"; year: number | null }
+    | { kind: "CUTI_BESAR"; count: number }
+): Promise<{ error?: string }> {
+  const session = await auth()
+  const isAdminRole = session?.user.role === "SUPER_ADMIN" || session?.user.role === "HR_ADMIN"
+  if (!session?.user || !isAdminRole) {
+    return { error: "Anda tidak berwenang mengubah data ini." }
+  }
+
+  let data: { priorHajiYear?: number | null; priorUmrohYear?: number | null; priorCutiBesarCount?: number }
+  let summary: string
+  if (input.kind === "CUTI_BESAR") {
+    if (!Number.isInteger(input.count) || input.count < 0 || input.count > 2) {
+      return { error: "Jumlah Cuti Besar sebelum HRIS harus 0, 1, atau 2." }
+    }
+    data = { priorCutiBesarCount: input.count }
+    summary = `Cuti Besar sebelum HRIS = ${input.count}x`
+  } else {
+    const thisYear = new Date().getFullYear()
+    if (input.year !== null && (!Number.isInteger(input.year) || input.year < 1950 || input.year > thisYear)) {
+      return { error: `Tahun harus antara 1950 dan ${thisYear}.` }
+    }
+    const label = input.kind === "HAJI" ? "Haji" : "Umroh"
+    data = input.kind === "HAJI" ? { priorHajiYear: input.year } : { priorUmrohYear: input.year }
+    summary = input.year === null ? `hapus penanda ${label} sebelum HRIS` : `${label} sebelum HRIS tahun ${input.year}`
+  }
+
+  const employee = await prisma.employee.update({ where: { id: employeeId }, data })
+
+  await logActivity({
+    userId: Number(session.user.id),
+    username: session.user.username,
+    action: "UPDATE",
+    entityType: "Employee",
+    description: `${session.user.username} mencatat riwayat cuti: ${summary} untuk "${employee.fullName}" (${employee.employeeNumber}).`,
+  })
+
+  revalidatePath("/admin/pegawai")
+  revalidatePath(`/admin/pegawai/${employee.publicId}/detail`)
+  return {}
+}
+
 export type ImportEmployeeState =
   | { error: string; success?: undefined }
   | {

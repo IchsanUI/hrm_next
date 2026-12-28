@@ -18,7 +18,7 @@ export default async function AjukanIzinCutiBesarPage() {
 
   const employee = await prisma.employee.findUnique({
     where: { id: session.user.employeeId },
-    select: { departmentId: true, startDate: true, allowCutiBesarException: true },
+    select: { departmentId: true, startDate: true, allowCutiBesarException: true, priorCutiBesarCount: true },
   })
   const colleagues = employee
     ? await getDepartmentColleagues(session.user.employeeId, employee.departmentId)
@@ -31,13 +31,14 @@ export default async function AjukanIzinCutiBesarPage() {
     },
     select: { status: true },
   })
-  const installmentsUsed = priorRequests.length
+  const priorCount = employee?.priorCutiBesarCount ?? 0
+  const installmentsUsed = priorRequests.length + priorCount
   const tenureYearsNow = employee ? tenureYears(employee.startDate, new Date()) : 0
 
   const eligibility = checkCutiBesarEligibility({
     installmentsUsed,
     tenureYearsNow,
-    firstInstallmentApproved: priorRequests.some((r) => r.status === "APPROVED"),
+    firstInstallmentApproved: priorCount > 0 || priorRequests.some((r) => r.status === "APPROVED"),
     hasException: employee?.allowCutiBesarException ?? false,
   })
 

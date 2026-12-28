@@ -6,6 +6,13 @@
 export type ReleaseNote = { title: string; points: string[] }
 
 export const RELEASE_NOTES: Record<string, ReleaseNote> = {
+  "1.12.0": {
+    title: "Approval Center & Riwayat Izin lebih nyaman di HP",
+    points: [
+      "**Approval Center** dan **Riwayat Izin** kini tampil sebagai kartu di HP, jadi tidak perlu digeser ke samping. Setujui, tolak, detail, dan hapus tetap bisa dilakukan dari kartu.",
+      "Filter jenis izin dan tanggal di Riwayat Izin disusun ulang agar pas di layar HP.",
+    ],
+  },
   "1.11.0": {
     title: "Surat Keterangan Kerja, 2FA untuk semua pegawai, dan perbaikan tampilan",
     points: [

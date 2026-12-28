@@ -614,6 +614,15 @@ model Employee {
   // CutiBesarRequest.isException).
   allowCutiBesarException Boolean @default(false)
 
+  // Riwayat SEBELUM HRIS (migrasi dari sistem lama) — dicatat sebagai
+  // penanda di data pegawai, BUKAN sebagai pengajuan izin, supaya tidak muncul
+  // di Ruang Tim/laporan/slip. Ikut dihitung di aturan "seumur bekerja":
+  // tahun Haji/Umroh terisi = jatah 1x sudah terpakai; priorCutiBesarCount
+  // ditambahkan ke jumlah Cuti Besar yang sudah diambil.
+  priorHajiYear       Int?
+  priorUmrohYear      Int?
+  priorCutiBesarCount Int  @default(0)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
