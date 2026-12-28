@@ -56,4 +56,10 @@ export const nationalHolidaySchema = z.object({
     .string()
     .optional()
     .transform((v) => v === "on"),
+  // Pesan Pengumuman Hari Libur (opsional) — kosong = tidak dikirim.
+  announcementMessage: z
+    .string()
+    .max(2000, "Pesan pengumuman maksimal 2000 karakter")
+    .optional()
+    .transform((v) => (v && v.trim() ? v.trim() : null)),
 })

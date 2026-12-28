@@ -1,10 +1,12 @@
 import { ensureReleaseNoteDraft } from "@/lib/announcement-release"
 import { runScheduledAnnouncements } from "@/lib/announcement-publish"
 import { activateDueFeatures } from "@/lib/feature-activation"
+import { runHolidayAnnouncements } from "@/lib/holiday-announcement"
 
 // Penjadwal Pengumuman: tiap menit menerbitkan pengumuman TERJADWAL yang
 // waktunya tiba, mengaktifkan fitur yang dijadwalkan aktif kembali
-// (lib/feature-activation.ts), dan (sekali per versi) membuat draf dari catatan rilis. Pola
+// (lib/feature-activation.ts), mengirim pengumuman hari libur yang waktunya
+// tiba (lib/holiday-announcement.ts), dan (sekali per versi) membuat draf dari catatan rilis. Pola
 // sama dengan lib/certification-reminder-scheduler.ts (setTimeout berantai,
 // dinyalakan sekali lewat instrumentation.ts, guard globalThis untuk HMR).
 const INTERVAL_MS = 60 * 1000
@@ -22,6 +24,7 @@ async function tick() {
   try {
     await runScheduledAnnouncements()
     await activateDueFeatures()
+    await runHolidayAnnouncements()
     await ensureReleaseNoteDraft()
   } catch (err) {
     console.error("Penjadwal pengumuman gagal:", err)

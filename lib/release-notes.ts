@@ -6,6 +6,13 @@
 export type ReleaseNote = { title: string; points: string[] }
 
 export const RELEASE_NOTES: Record<string, ReleaseNote> = {
+  "1.13.0": {
+    title: "Pengumuman hari libur otomatis dan tampilan pengumuman penting",
+    points: [
+      "Pengumuman **hari libur nasional & cuti bersama** kini bisa dikirim otomatis oleh HRIS menjelang tanggal liburnya.",
+      "Kartu **pengumuman penting** di dashboard kini berwarna solid dengan tombol **Baca selengkapnya** agar lebih mudah terlihat.",
+    ],
+  },
   "1.12.0": {
     title: "Approval Center & Riwayat Izin lebih nyaman di HP",
     points: [

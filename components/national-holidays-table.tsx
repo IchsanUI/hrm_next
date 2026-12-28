@@ -1,6 +1,7 @@
 "use client"
 
 import { useRef, useState, useTransition, type FormEvent } from "react"
+import Link from "next/link"
 import type { ColumnDef } from "@tanstack/react-table"
 import { toast } from "sonner"
 
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import { DataTable } from "@/components/data-table"
 import {
   Dialog,
@@ -23,7 +25,60 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 
-type Holiday = { id: number; date: Date; name: string; isOfficeOpen: boolean }
+type Holiday = {
+  id: number
+  date: Date
+  name: string
+  isOfficeOpen: boolean
+  announcementMessage: string | null
+  announcementSentAt: Date | null
+  announcementPublicId: string | null
+  announcementSendAt: Date
+  holidayPassed: boolean
+}
+
+function formatSendAt(date: Date) {
+  return date.toLocaleString("id-ID", {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+}
+
+// Status pengumuman per tanggal untuk kolom tabel.
+function AnnouncementStatusCell({ holiday, enabled }: { holiday: Holiday; enabled: boolean }) {
+  if (holiday.announcementSentAt) {
+    return holiday.announcementPublicId ? (
+      <Link
+        href={`/admin/pengumuman/${holiday.announcementPublicId}`}
+        className="inline-flex"
+        title={`Terkirim ${formatSendAt(holiday.announcementSentAt)}`}
+      >
+        <Badge className="bg-emerald-600 text-white hover:bg-emerald-600/90">Terkirim</Badge>
+      </Link>
+    ) : (
+      <Badge variant="secondary">Terkirim</Badge>
+    )
+  }
+  if (!holiday.announcementMessage) return <span className="text-muted-foreground">-</span>
+  if (!enabled) {
+    return (
+      <Badge variant="outline" title="Fitur Pengumuman Hari Libur sedang nonaktif">
+        Ada pesan · fitur nonaktif
+      </Badge>
+    )
+  }
+  if (holiday.holidayPassed) {
+    return <span className="text-xs text-muted-foreground">Tidak terkirim (sudah lewat)</span>
+  }
+  return (
+    <Badge variant="secondary" title={holiday.announcementMessage}>
+      Terjadwal · {formatSendAt(holiday.announcementSendAt)}
+    </Badge>
+  )
+}
 
 function formatDateInput(date: Date) {
   return date.toISOString().slice(0, 10)
@@ -38,7 +93,13 @@ function formatDateDisplay(date: Date) {
   })
 }
 
-export function NationalHolidaysTable({ holidays }: { holidays: Holiday[] }) {
+export function NationalHolidaysTable({
+  holidays,
+  announcementEnabled,
+}: {
+  holidays: Holiday[]
+  announcementEnabled: boolean
+}) {
   const [dialogItem, setDialogItem] = useState<Holiday | "new" | null>(null)
   const [isPending, startTransition] = useTransition()
   const [formError, setFormError] = useState<string | null>(null)
@@ -68,6 +129,8 @@ export function NationalHolidaysTable({ holidays }: { holidays: Holiday[] }) {
       setImportOpen(false)
       importFormRef.current?.reset()
       const parts = [`${result.imported} hari libur berhasil diimpor.`]
+      if (result.messagesUpdated > 0)
+        parts.push(`${result.messagesUpdated} pesan pengumuman diperbarui pada tanggal yang sudah ada.`)
       if (result.skipped > 0) parts.push(`${result.skipped} dilewati (tanggal sudah ada).`)
       toast.success(parts.join(" "))
       if (result.errors.length > 0) {
@@ -117,6 +180,12 @@ export function NationalHolidaysTable({ holidays }: { holidays: Holiday[] }) {
         ) : (
           <span className="text-muted-foreground">-</span>
         ),
+    },
+    {
+      id: "announcement",
+      header: "Pengumuman",
+      accessorFn: (row) => row.announcementMessage ?? "",
+      cell: ({ row }) => <AnnouncementStatusCell holiday={row.original} enabled={announcementEnabled} />,
     },
     {
       id: "actions",
@@ -244,6 +313,22 @@ export function NationalHolidaysTable({ holidays }: { holidays: Holiday[] }) {
                 </span>
               </span>
             </label>
+            <div className="grid gap-2">
+              <Label htmlFor="announcementMessage">Pesan Pengumuman (opsional)</Label>
+              <Textarea
+                id="announcementMessage"
+                name="announcementMessage"
+                rows={4}
+                maxLength={2000}
+                placeholder="Mis. Selamat Hari Raya Idul Fitri 1447 H. Mohon maaf lahir dan batin. Kantor libur dan kembali beroperasi pada ..."
+                defaultValue={dialogItem && dialogItem !== "new" ? (dialogItem.announcementMessage ?? "") : ""}
+              />
+              <p className="text-xs text-muted-foreground">
+                {dialogItem && dialogItem !== "new" && dialogItem.announcementSentAt
+                  ? "Pengumuman untuk tanggal ini sudah terkirim. Perubahan pesan tidak dikirim ulang, kecuali tanggalnya diubah."
+                  : "Dikirim otomatis ke semua pegawai sesuai pengaturan Pengumuman Hari Libur di atas. Kosongkan bila tidak perlu."}
+              </p>
+            </div>
             {formError ? (
               <p className="text-destructive text-sm">{formError}</p>
             ) : null}
@@ -264,7 +349,8 @@ export function NationalHolidaysTable({ holidays }: { holidays: Holiday[] }) {
           <form ref={importFormRef} onSubmit={handleImportSubmit} className="grid gap-4">
             <p className="text-sm text-muted-foreground">
               Unduh template terlebih dahulu, isi datanya, lalu unggah file di
-              sini. Tanggal yang sudah ada di sistem akan otomatis dilewati.
+              sini. Tanggal yang sudah ada di sistem akan otomatis dilewati, kecuali kolom
+              Pesan Pengumuman — pesannya tetap diperbarui bila diisi dan belum terkirim.
             </p>
             <div className="grid gap-2">
               <Label htmlFor="import-file">File Excel (.xlsx)</Label>

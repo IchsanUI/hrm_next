@@ -1855,16 +1855,36 @@ model EmployeeAssignmentLetter {
 // Hari libur nasional / cuti bersama — dipakai untuk perhitungan hari kerja
 // pada modul absensi & pengajuan izin/cuti di pengembangan berikutnya.
 model NationalHoliday {
-  id           Int      @id @default(autoincrement())
-  date         DateTime @db.Date
-  name         String
+  id                   Int       @id @default(autoincrement())
+  date                 DateTime  @db.Date
+  name                 String
   // true kalau kantor tetap masuk di tanggal ini walau statusnya hari
   // libur nasional/cuti bersama (jadi TIDAK dikecualikan dari perhitungan
   // hari kerja Izin Cuti — lihat lib/working-days.ts).
-  isOfficeOpen Boolean  @default(false)
-  createdAt    DateTime @default(now())
+  isOfficeOpen         Boolean   @default(false)
+  // Pengumuman otomatis hari libur (lib/holiday-announcement.ts): pesan yang
+  // dikirim ke semua pegawai menjelang/pada tanggal ini. Kosong = tidak
+  // dikirim. announcementSentAt diisi saat terkirim (sekali per tanggal).
+  announcementMessage  String?   @db.Text
+  announcementSentAt   DateTime?
+  announcementPublicId String?   @db.VarChar(40)
+  createdAt            DateTime  @default(now())
 
   @@map("national_holidays")
+}
+
+// Pengaturan Pengumuman Hari Libur (satu baris, id = 1). Bisa dimatikan
+// sepenuhnya; waktu kirim = (tanggal libur - daysBefore hari) pukul sendHour.
+model HolidayAnnouncementSettings {
+  id         Int      @id @default(1)
+  enabled    Boolean  @default(false)
+  daysBefore Int      @default(1)
+  sendHour   Int      @default(7)
+  // Sematkan di dashboard pegawai sampai dibaca / hari libur lewat.
+  pinned     Boolean  @default(true)
+  updatedAt  DateTime @updatedAt
+
+  @@map("holiday_announcement_settings")
 }
 
 // Pengaturan per jenis izin (lihat lib/leave-types.ts untuk daftar
