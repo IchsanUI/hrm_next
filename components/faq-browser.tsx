@@ -14,6 +14,12 @@ import {
   ChevronDown,
   ClipboardCheck,
   DatabaseBackup,
+  FileBadge,
+  FileBarChart,
+  FolderOpen,
+  LayoutDashboard,
+  Megaphone,
+  ToggleRight,
   FilePlus2,
   Fingerprint,
   Gauge,
@@ -67,6 +73,12 @@ const ICONS: Record<FaqIcon, LucideIcon> = {
   vehicle: Car,
   vehicleStaff: ClipboardList,
   driver: CarFront,
+  announcement: Megaphone,
+  documents: FolderOpen,
+  hrDocuments: FileBadge,
+  report: FileBarChart,
+  systemDashboard: LayoutDashboard,
+  featureFlags: ToggleRight,
 }
 
 // **tebal** → <strong>. Sengaja sederhana: tidak ada HTML mentah, jadi aman.

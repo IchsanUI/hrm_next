@@ -76,6 +76,7 @@ export default async function ManajemenPenggunaPage() {
           lastLoginAt: lastLoginMap.get(u.id) ?? null,
           failedLoginCount: failedLoginMap.get(u.id) ?? 0,
           isLocked: u.lockedAt !== null,
+          twoFactorEnabled: u.totpEnabledAt !== null,
           passwordStatus: computePasswordStatus(u, passwordPolicy),
         }))}
         currentUserId={Number(session.user.id)}

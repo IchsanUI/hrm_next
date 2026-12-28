@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
-import { Bell, Megaphone, Pin } from "lucide-react"
+import { Bell, Lock, Megaphone, Pin } from "lucide-react"
 
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
@@ -15,6 +15,8 @@ import {
   type AnnouncementCategoryValue,
 } from "@/lib/announcement-labels"
 import { cn } from "@/lib/utils"
+import { getFeatureLocksFor } from "@/lib/feature-flags"
+import { FEATURE_MENU_LABEL, lockedPageHref } from "@/lib/feature-registry"
 import { Breadcrumb } from "@/components/breadcrumb"
 import { AnnouncementCategoryBadge } from "@/components/announcement-body"
 import { Card, CardContent } from "@/components/ui/card"
@@ -36,6 +38,9 @@ export default async function PengumumanPegawaiPage({
   const userId = Number(session.user.id)
   const category = ANNOUNCEMENT_CATEGORIES.find((c) => c === kategori)
   const query = q?.trim() ?? ""
+  // Fitur Pengumuman nonaktif: hanya tab Notifikasi yang bisa dibuka (proxy
+  // mengalihkan tab Pengumuman ke halaman keterangan).
+  const announcementLock = (await getFeatureLocksFor(session.user))["pengumuman"] ?? null
 
   const [unreadAnnouncements, unreadNotifications] = await Promise.all([
     prisma.announcementRecipient.count({
@@ -89,8 +94,15 @@ export default async function PengumumanPegawaiPage({
 
       <div className="flex gap-1 border-b" role="tablist">
         {[
-          { key: "pengumuman", label: "Pengumuman", icon: Megaphone, unread: unreadAnnouncements, href: "/pegawai/pengumuman" },
-          { key: "notifikasi", label: "Notifikasi", icon: Bell, unread: unreadNotifications, href: "/pegawai/pengumuman?tab=notifikasi" },
+          {
+            key: "pengumuman",
+            label: "Pengumuman",
+            icon: Megaphone,
+            unread: announcementLock ? 0 : unreadAnnouncements,
+            href: announcementLock ? lockedPageHref("pengumuman") : "/pegawai/pengumuman",
+            locked: announcementLock ? FEATURE_MENU_LABEL[announcementLock.status] : null,
+          },
+          { key: "notifikasi", label: "Notifikasi", icon: Bell, unread: unreadNotifications, href: "/pegawai/pengumuman?tab=notifikasi", locked: null },
         ].map((t) => {
           const active = (t.key === "notifikasi") === showNotifications
           return (
@@ -106,6 +118,12 @@ export default async function PengumumanPegawaiPage({
             >
               <t.icon className="size-4" />
               {t.label}
+              {t.locked ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-px text-[10px] font-medium text-muted-foreground">
+                  <Lock className="size-2.5" />
+                  {t.locked}
+                </span>
+              ) : null}
               {t.unread > 0 ? (
                 <span className="rounded-full bg-primary px-1.5 py-px text-[10px] font-semibold text-primary-foreground">{t.unread}</span>
               ) : null}

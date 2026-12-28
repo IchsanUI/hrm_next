@@ -12,6 +12,7 @@ import {
   updateSystemAccountRoleAction,
   unlockUserAction,
 } from "@/server/actions/user-management"
+import { adminResetTwoFactorAction } from "@/server/actions/two-factor"
 import { SYSTEM_ACCOUNT_ROLES } from "@/lib/validations/user-management"
 import { formatRelativeTime } from "@/lib/relative-time"
 import { generateClientPassword } from "@/lib/generate-password"
@@ -51,6 +52,7 @@ type UserRow = {
   lastLoginAt: Date | null
   failedLoginCount: number
   isLocked: boolean
+  twoFactorEnabled: boolean
   passwordStatus: Pick<PasswordStatus, "state" | "daysLeft">
 }
 
@@ -391,6 +393,7 @@ export function UserManagementTable({
   const [createOpen, setCreateOpen] = useState(false)
   const [resetPasswordRow, setResetPasswordRow] = useState<UserRow | null>(null)
   const [changeRoleRow, setChangeRoleRow] = useState<UserRow | null>(null)
+  const [resetTwoFactorRow, setResetTwoFactorRow] = useState<UserRow | null>(null)
 
   function handleToggleActive(row: UserRow) {
     startTransition(async () => {
@@ -414,6 +417,18 @@ export function UserManagementTable({
         toast.error(result.error)
       } else {
         toast.success(`Akun "${row.username}" dibuka kuncinya.`)
+      }
+    })
+  }
+
+  function handleResetTwoFactor(row: UserRow) {
+    startTransition(async () => {
+      const result = await adminResetTwoFactorAction(row.id)
+      if (result?.error) {
+        toast.error(result.error)
+      } else {
+        toast.success(`2FA akun "${row.username}" berhasil di-reset.`)
+        setResetTwoFactorRow(null)
       }
     })
   }
@@ -467,6 +482,22 @@ export function UserManagementTable({
             className="border-red-200 bg-red-50 text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400"
           >
             Terkunci (5x gagal login)
+          </Badge>
+        ) : (
+          <span className="text-sm text-muted-foreground">-</span>
+        ),
+    },
+    {
+      id: "twoFactorEnabled",
+      header: "2FA",
+      accessorFn: (row) => (row.twoFactorEnabled ? "Aktif" : "-"),
+      cell: ({ row }) =>
+        row.original.twoFactorEnabled ? (
+          <Badge
+            variant="outline"
+            className="border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400"
+          >
+            Aktif
           </Badge>
         ) : (
           <span className="text-sm text-muted-foreground">-</span>
@@ -534,6 +565,16 @@ export function UserManagementTable({
             >
               Reset Password
             </Button>
+            {row.original.twoFactorEnabled ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={isPending}
+                onClick={() => setResetTwoFactorRow(row.original)}
+              >
+                Reset 2FA
+              </Button>
+            ) : null}
             {row.original.employeeId === null ? (
               <Button
                 size="sm"
@@ -580,6 +621,33 @@ export function UserManagementTable({
       <CreateAccountDialog open={createOpen} onOpenChange={setCreateOpen} />
       <ResetPasswordDialog row={resetPasswordRow} onOpenChange={(open) => !open && setResetPasswordRow(null)} />
       <ChangeRoleDialog row={changeRoleRow} onOpenChange={(open) => !open && setChangeRoleRow(null)} />
+      <Dialog
+        open={resetTwoFactorRow !== null}
+        onOpenChange={(open) => !open && setResetTwoFactorRow(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reset 2FA</DialogTitle>
+            <DialogDescription>
+              2FA akun &quot;{resetTwoFactorRow?.username}&quot; akan dinonaktifkan sehingga login
+              cukup dengan password. Lakukan hanya setelah memastikan identitas pemilik akun (mis.
+              HP hilang/berganti). Pengguna bisa mengaktifkan 2FA lagi dari menu Pengaturan.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" disabled={isPending} onClick={() => setResetTwoFactorRow(null)}>
+              Batal
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={isPending}
+              onClick={() => resetTwoFactorRow && handleResetTwoFactor(resetTwoFactorRow)}
+            >
+              {isPending ? "Memproses..." : "Reset 2FA"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

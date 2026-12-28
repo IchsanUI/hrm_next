@@ -1,11 +1,13 @@
 "use server"
 
 import QRCode from "qrcode"
+import { revalidatePath } from "next/cache"
 import bcrypt from "bcryptjs"
 
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { logActivity } from "@/lib/activity-log"
+import { createNotification } from "@/lib/notifications"
 import { buildOtpAuthUri, generateTotpSecret, verifyTotpCode } from "@/lib/auth/totp"
 import { decryptTotpSecret, encryptTotpSecret } from "@/lib/auth/totp-encryption"
 import { generateRecoveryCodes, hashRecoveryCodes } from "@/lib/auth/totp-recovery-codes"
@@ -19,20 +21,25 @@ export type TwoFactorState =
   | { error?: string; success?: boolean; recoveryCodes?: string[] }
   | undefined
 
-type SuperAdminContext = { error: string } | { userId: number; username: string }
+type SessionContext =
+  | { error: string }
+  | { userId: number; username: string; isSuperAdmin: boolean }
 
-async function requireSuperAdminSession(): Promise<SuperAdminContext> {
+// 2FA bisa dikelola SEMUA pengguna untuk akunnya sendiri (opsional untuk
+// pegawai/HR, wajib untuk Super Admin — dipaksa lewat proxy.ts).
+async function requireUserSession(): Promise<SessionContext> {
   const session = await auth()
   if (!session?.user) {
     return { error: "Sesi tidak valid, silakan login ulang." }
   }
-  if (session.user.role !== "SUPER_ADMIN") {
-    return { error: "Hanya Super Admin yang bisa mengelola 2FA." }
+  return {
+    userId: Number(session.user.id),
+    username: session.user.username,
+    isSuperAdmin: session.user.role === "SUPER_ADMIN",
   }
-  return { userId: Number(session.user.id), username: session.user.username }
 }
 
-function isSuperAdminError(ctx: SuperAdminContext): ctx is { error: string } {
+function isSessionError(ctx: SessionContext): ctx is { error: string } {
   return "error" in ctx
 }
 
@@ -44,8 +51,8 @@ function isSuperAdminError(ctx: SuperAdminContext): ctx is { error: string } {
 export async function startTwoFactorSetupAction(): Promise<
   { error: string } | { qrDataUrl: string; manualKey: string }
 > {
-  const ctx = await requireSuperAdminSession()
-  if (isSuperAdminError(ctx)) return ctx
+  const ctx = await requireUserSession()
+  if (isSessionError(ctx)) return ctx
 
   const secret = generateTotpSecret()
   await prisma.user.update({
@@ -62,8 +69,8 @@ export async function confirmTwoFactorSetupAction(
   _prevState: TwoFactorState,
   formData: FormData
 ): Promise<TwoFactorState> {
-  const ctx = await requireSuperAdminSession()
-  if (isSuperAdminError(ctx)) return ctx
+  const ctx = await requireUserSession()
+  if (isSessionError(ctx)) return ctx
 
   const parsed = confirmTotpSetupSchema.safeParse(Object.fromEntries(formData))
   if (!parsed.success) {
@@ -80,15 +87,22 @@ export async function confirmTwoFactorSetupAction(
     return { error: "Kode salah. Pastikan waktu di perangkat Anda akurat, lalu coba lagi." }
   }
 
-  const recoveryCodes = generateRecoveryCodes()
+  // Kode pemulihan hanya untuk Super Admin (tidak ada pihak lain yang bisa
+  // me-reset 2FA-nya). Pegawai/HR yang kehilangan HP cukup minta Super Admin
+  // me-reset 2FA lewat Manajemen Pengguna.
+  const recoveryCodes = ctx.isSuperAdmin ? generateRecoveryCodes() : []
   const hashedCodes = await hashRecoveryCodes(recoveryCodes)
 
   await prisma.$transaction([
     prisma.user.update({ where: { id: ctx.userId }, data: { totpEnabledAt: new Date() } }),
     prisma.totpRecoveryCode.deleteMany({ where: { userId: ctx.userId } }),
-    prisma.totpRecoveryCode.createMany({
-      data: hashedCodes.map((codeHash) => ({ userId: ctx.userId, codeHash })),
-    }),
+    ...(hashedCodes.length > 0
+      ? [
+          prisma.totpRecoveryCode.createMany({
+            data: hashedCodes.map((codeHash) => ({ userId: ctx.userId, codeHash })),
+          }),
+        ]
+      : []),
   ])
 
   await logActivity({
@@ -99,15 +113,15 @@ export async function confirmTwoFactorSetupAction(
     description: `${ctx.username} mengaktifkan autentikasi dua faktor (2FA).`,
   })
 
-  return { success: true, recoveryCodes }
+  return { success: true, recoveryCodes: ctx.isSuperAdmin ? recoveryCodes : undefined }
 }
 
 export async function disableTwoFactorAction(
   _prevState: TwoFactorState,
   formData: FormData
 ): Promise<TwoFactorState> {
-  const ctx = await requireSuperAdminSession()
-  if (isSuperAdminError(ctx)) return ctx
+  const ctx = await requireUserSession()
+  if (isSessionError(ctx)) return ctx
 
   const parsed = disableTwoFactorSchema.safeParse(Object.fromEntries(formData))
   if (!parsed.success) {
@@ -159,8 +173,11 @@ export async function regenerateRecoveryCodesAction(
   _prevState: TwoFactorState,
   formData: FormData
 ): Promise<TwoFactorState> {
-  const ctx = await requireSuperAdminSession()
-  if (isSuperAdminError(ctx)) return ctx
+  const ctx = await requireUserSession()
+  if (isSessionError(ctx)) return ctx
+  if (!ctx.isSuperAdmin) {
+    return { error: "Kode pemulihan hanya tersedia untuk Super Admin." }
+  }
 
   const parsed = regenerateRecoveryCodesSchema.safeParse(Object.fromEntries(formData))
   if (!parsed.success) {
@@ -201,4 +218,58 @@ export async function regenerateRecoveryCodesAction(
   })
 
   return { success: true, recoveryCodes }
+}
+
+// Reset 2FA oleh Super Admin — untuk pegawai yang kehilangan/ganti HP.
+// Akun kembali ke kondisi TANPA 2FA; pengguna bisa mengaktifkannya lagi
+// sendiri dari menu Pengaturan.
+export async function adminResetTwoFactorAction(
+  userId: number
+): Promise<{ error?: string; success?: boolean }> {
+  const ctx = await requireUserSession()
+  if (isSessionError(ctx)) return ctx
+  if (!ctx.isSuperAdmin) {
+    return { error: "Hanya Super Admin yang bisa me-reset 2FA pengguna lain." }
+  }
+  if (userId === ctx.userId) {
+    return { error: "2FA akun Anda sendiri dikelola dari menu Pengaturan." }
+  }
+
+  const target = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, username: true, totpEnabledAt: true, role: { select: { name: true } } },
+  })
+  if (!target) {
+    return { error: "Akun tidak ditemukan." }
+  }
+  if (!target.totpEnabledAt) {
+    return { error: "2FA akun ini memang tidak aktif." }
+  }
+
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: userId },
+      data: { totpSecret: null, totpEnabledAt: null },
+    }),
+    prisma.totpRecoveryCode.deleteMany({ where: { userId } }),
+  ])
+
+  await logActivity({
+    userId: ctx.userId,
+    username: ctx.username,
+    action: "RESET_2FA",
+    entityType: "User",
+    description: `${ctx.username} me-reset autentikasi dua faktor (2FA) akun "${target.username}".`,
+  })
+
+  await createNotification({
+    userId,
+    title: "2FA akun Anda di-reset",
+    message:
+      "Super Admin me-reset autentikasi dua faktor (2FA) akun Anda. Login kini cukup dengan password — aktifkan lagi 2FA dari menu Pengaturan bila diperlukan.",
+    link: target.role.name === "EMPLOYEE" ? "/pegawai/pengaturan" : "/admin/pengaturan",
+  })
+
+  revalidatePath("/admin/manajemen-pengguna")
+  return { success: true }
 }

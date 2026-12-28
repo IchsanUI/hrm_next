@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ChevronDown } from "lucide-react"
+import { ChevronDown, Lock } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -11,6 +11,9 @@ export type NavSubItem = {
   label: string
   href: string
   icon?: ReactNode
+  // Fitur dinonaktifkan sementara (lib/feature-registry.ts): menu tetap tampil
+  // redup + gembok dengan label ini, href sudah diarahkan ke halaman keterangan.
+  locked?: string
 }
 
 export type NavLink = {
@@ -22,6 +25,7 @@ export type NavLink = {
   // masih menunggu) — ditampilkan sebagai badge bulat di ujung kanan menu.
   // Cuma dirender kalau > 0.
   badge?: number
+  locked?: string
 }
 
 export type NavGroup = {
@@ -85,6 +89,7 @@ function NavLinkItem({
   indent,
   onNavigate,
   badge,
+  locked,
 }: {
   label: string
   href: string
@@ -93,6 +98,7 @@ function NavLinkItem({
   indent?: boolean
   onNavigate?: () => void
   badge?: number
+  locked?: string
 }) {
   return (
     <Link
@@ -102,12 +108,16 @@ function NavLinkItem({
         ITEM_BASE,
         "flex items-center gap-2",
         indent && "ml-3",
-        isActive ? ITEM_ACTIVE : ITEM_INACTIVE
+        isActive ? ITEM_ACTIVE : ITEM_INACTIVE,
+        locked && !isActive && "text-white/45"
       )}
+      title={locked ? `${label} — ${locked}` : undefined}
     >
       {icon ? <span className="shrink-0 [&_svg]:size-4">{icon}</span> : null}
       <span className="truncate flex-1">{label}</span>
-      {badge ? (
+      {locked ? (
+        <Lock className="size-3.5 shrink-0 text-white/50" aria-label={locked} />
+      ) : badge ? (
         <span className="flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white">
           {badge > 9 ? "9+" : badge}
         </span>
@@ -159,6 +169,7 @@ function NavGroupItem({
               isActive={item.href === activeHref}
               indent
               onNavigate={onNavigate}
+              locked={item.locked}
             />
           ))}
         </div>
@@ -195,6 +206,7 @@ export function DashboardNav({
             isActive={isEntryActive(entry, activeHref)}
             onNavigate={onNavigate}
             badge={entry.badge}
+            locked={entry.locked}
           />
         ) : (
           <NavGroupItem

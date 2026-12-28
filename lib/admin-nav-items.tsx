@@ -49,6 +49,9 @@ import {
   Car,
   ClipboardList,
   Megaphone,
+  ToggleRight,
+  FileText,
+  FolderOpen,
 } from "lucide-react"
 
 import type { NavEntry, NavSubItem } from "@/components/dashboard-nav"
@@ -164,6 +167,12 @@ export function buildAdminNavItems({
             href: "/pegawai/pengumuman",
             icon: <Megaphone className="size-4 shrink-0" />,
             badge: announcementUnreadCount,
+          },
+          {
+            type: "link" as const,
+            label: "Dokumen Saya",
+            href: "/pegawai/dokumen-saya",
+            icon: <FolderOpen className="size-4 shrink-0" />,
           },
           {
             type: "link" as const,
@@ -428,12 +437,26 @@ export function buildAdminNavItems({
     })
   }
 
-  if (role === "SUPER_ADMIN") {
-    navItems.push({
-      type: "link",
-      label: "Administrasi SDM",
+  const administrasiItems = accessibleItems([
+    {
+      key: "administrasi.skk",
+      label: "Surat Keterangan Kerja",
       href: "/admin/hr-administration",
+      icon: <FileText className="size-4 shrink-0" />,
+    },
+    {
+      key: "administrasi.pengaturan",
+      label: "Pengaturan",
+      href: "/admin/hr-administration/pengaturan",
+      icon: <Settings2 className="size-4 shrink-0" />,
+    },
+  ])
+  if (administrasiItems.length > 0) {
+    navItems.push({
+      type: "group",
+      label: "Administrasi SDM",
       icon: <FileBadge className="size-4 shrink-0" />,
+      items: administrasiItems,
     })
   }
 
@@ -497,6 +520,11 @@ export function buildAdminNavItems({
             label: "Laporan Kendala",
             href: "/admin/monitoring-system/laporan-kendala",
             icon: <MessageSquareWarning className="size-4 shrink-0" />,
+          },
+          {
+            label: "Pengaturan Fitur",
+            href: "/admin/monitoring-system/pengaturan-fitur",
+            icon: <ToggleRight className="size-4 shrink-0" />,
           },
         ],
       },

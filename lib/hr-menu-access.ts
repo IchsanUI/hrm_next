@@ -65,6 +65,14 @@ export const HR_MENU_GROUPS = [
     ],
   },
   {
+    key: "administrasi",
+    label: "Administrasi SDM",
+    items: [
+      { key: "administrasi.skk", label: "Surat Keterangan Kerja" },
+      { key: "administrasi.pengaturan", label: "Pengaturan Administrasi SDM" },
+    ],
+  },
+  {
     key: "kpi",
     label: "KPI",
     items: [{ key: "kpi.perhitungan", label: "Perhitungan KPI" }],
@@ -138,6 +146,9 @@ export const HR_MENU_PATH_PREFIXES: [string, HrMenuKey][] = [
   ["/admin/izin/pengaturan", "approval.pengaturan"],
   ["/admin/kendaraan", "umum.kendaraan"],
   ["/admin/pengumuman", "umum.pengumuman"],
+  // WAJIB di atas "/admin/hr-administration" (pencocokan prefix pertama).
+  ["/admin/hr-administration/pengaturan", "administrasi.pengaturan"],
+  ["/admin/hr-administration", "administrasi.skk"],
   ["/admin/kpi/perhitungan", "kpi.perhitungan"],
   ["/admin/perpustakaan", "perpustakaan.kelola"],
   ["/admin/laporan", "laporan"],

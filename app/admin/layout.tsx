@@ -8,6 +8,8 @@ import { getPendingApprovalCount } from "@/lib/approval-queue"
 import { countUnreadAnnouncements } from "@/lib/announcement"
 import { getAccountingBadge, getClaimReviewerBadge } from "@/lib/health-claim"
 import { getVehicleReviewBadge } from "@/lib/vehicle-booking"
+import { getFeatureLocksFor } from "@/lib/feature-flags"
+import { applyFeatureLocks } from "@/lib/feature-registry"
 
 const ROLE_LABEL: Record<string, string> = {
   SUPER_ADMIN: "Super Admin",
@@ -39,7 +41,10 @@ export default async function AdminLayout({
 
   const announcementUnreadCount = await countUnreadAnnouncements(Number(session.user.id))
 
-  const navItems = buildAdminNavItems({
+  // Menu sisi pegawai milik fitur yang nonaktif tampil terkunci (HR Admin ikut
+  // terkunci; SuperAdmin lolos) — lihat lib/feature-registry.ts.
+  const featureLocks = await getFeatureLocksFor(session.user)
+  const navItems = applyFeatureLocks(buildAdminNavItems({
     role,
     menuAccess: session.user.menuAccess,
     hasEmployeeIdentity,
@@ -48,7 +53,7 @@ export default async function AdminLayout({
     vehicleReviewCount,
     claimPaymentCount,
     announcementUnreadCount,
-  })
+  }), featureLocks)
 
   return (
     <DashboardShell

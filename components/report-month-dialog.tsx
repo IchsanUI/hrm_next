@@ -31,6 +31,18 @@ export type SuratReportOption = {
   // yang PIN-nya sudah dipetakan), BUKAN dari nilai nama mentah di log
   // mesin — supaya satu pegawai selalu satu opsi yang konsisten.
   withEmployeeFilter?: boolean
+  // Kalau true, periode berupa rentang "Dari Bulan" – "Sampai Bulan"
+  // (dikirim sebagai ?bulan=yyyy-MM&sampai=yyyy-MM). Route wajib mendukung
+  // param `sampai`; maksimal rentang divalidasi di server.
+  withMonthRange?: boolean
+}
+
+const MAX_RANGE_MONTHS = 12
+
+function monthDiff(from: string, to: string) {
+  const [fy, fm] = from.split("-").map(Number)
+  const [ty, tm] = to.split("-").map(Number)
+  return (ty - fy) * 12 + (tm - fm)
 }
 
 type EmployeeOption = { id: number; fullName: string }
@@ -48,6 +60,7 @@ export function ReportMonthDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const [month, setMonth] = useState(currentMonthValue)
+  const [endMonth, setEndMonth] = useState(currentMonthValue)
   const [employeeId, setEmployeeId] = useState("")
   const [employeeOptions, setEmployeeOptions] = useState<EmployeeOption[]>([])
   const [isPending, startTransition] = useTransition()
@@ -83,6 +96,22 @@ export function ReportMonthDialog({
     const downloadPath = report.downloadPath
     const label = report.label
     const query = new URLSearchParams({ bulan: month })
+    if (report.withMonthRange) {
+      if (!month || !endMonth) {
+        toast.error("Pilih bulan awal dan bulan akhir.")
+        return
+      }
+      const diff = monthDiff(month, endMonth)
+      if (diff < 0) {
+        toast.error("Bulan akhir tidak boleh sebelum bulan awal.")
+        return
+      }
+      if (diff >= MAX_RANGE_MONTHS) {
+        toast.error(`Rentang maksimal ${MAX_RANGE_MONTHS} bulan.`)
+        return
+      }
+      query.set("sampai", endMonth)
+    }
     if (employeeId) query.set("pegawaiId", employeeId)
     startTransition(async () => {
       try {
@@ -119,7 +148,9 @@ export function ReportMonthDialog({
         <DialogHeader>
           <DialogTitle>{report?.label ?? "Pilih Bulan"}</DialogTitle>
           <DialogDescription>
-            Pilih periode bulan untuk laporan ini.
+            {report?.withMonthRange
+              ? `Pilih rentang bulan untuk laporan ini (maksimal ${MAX_RANGE_MONTHS} bulan).`
+              : "Pilih periode bulan untuk laporan ini."}
           </DialogDescription>
         </DialogHeader>
 
@@ -129,15 +160,40 @@ export function ReportMonthDialog({
           </div>
         ) : null}
 
-        <div className="grid gap-1.5">
-          <Label htmlFor="report-month">Bulan</Label>
-          <Input
-            id="report-month"
-            type="month"
-            value={month}
-            onChange={(e) => setMonth(e.target.value)}
-          />
-        </div>
+        {report?.withMonthRange ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-1.5">
+              <Label htmlFor="report-month">Dari Bulan</Label>
+              <Input
+                id="report-month"
+                type="month"
+                value={month}
+                max={endMonth || undefined}
+                onChange={(e) => setMonth(e.target.value)}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="report-month-end">Sampai Bulan</Label>
+              <Input
+                id="report-month-end"
+                type="month"
+                value={endMonth}
+                min={month || undefined}
+                onChange={(e) => setEndMonth(e.target.value)}
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="grid gap-1.5">
+            <Label htmlFor="report-month">Bulan</Label>
+            <Input
+              id="report-month"
+              type="month"
+              value={month}
+              onChange={(e) => setMonth(e.target.value)}
+            />
+          </div>
+        )}
 
         {report?.withEmployeeFilter ? (
           <div className="grid gap-1.5">

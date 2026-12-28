@@ -137,12 +137,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           await prisma.user.update({ where: { id: user.id }, data: { failedLoginCount: 0 } })
         }
 
-        // 2FA — cuma digerbang untuk SUPER_ADMIN yang SUDAH menyelesaikan
-        // enrollment (totpEnabledAt terisi). Sengaja cek totpEnabledAt, BUKAN
+        // 2FA — digerbang untuk SEMUA role yang SUDAH menyelesaikan
+        // enrollment (totpEnabledAt terisi). Wajib untuk SUPER_ADMIN (dipaksa
+        // proxy.ts), opsional untuk pegawai/HR. Sengaja cek totpEnabledAt, BUKAN
         // cuma totpSecret — secret bisa saja sudah di-generate (status
         // "pending" dari wizard setup yang belum dikonfirmasi/ditinggal),
         // dan pengguna belum tentu punya kode yang valid untuk itu.
-        if (user.role.name === "SUPER_ADMIN" && user.totpEnabledAt && user.totpSecret) {
+        if (user.totpEnabledAt && user.totpSecret) {
           const totpRaw = credentials?.totp as string | undefined
           const recoveryCodeRaw = credentials?.recoveryCode as string | undefined
           const totp = totpRaw?.trim()

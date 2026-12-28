@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Modul** | Administrasi SDM (Surat Keterangan Kerja, Surat Peringatan, Perjanjian Kerja) |
-| **Status dokumen** | Draf 1 untuk ditinjau |
+| **Status dokumen** | Draf 2 — Tahap 1 (SKK) terimplementasi 22 Desember 2026 |
 | **Tanggal** | 20 November 2026 |
 | **Penyusun** | EDP/IT Perumda BPR Bank Gresik |
 | **Pemangku kepentingan** | Bagian SDM/HR, Direksi (penandatangan), Kepala Bagian/atasan, pegawai, Kepatuhan/Legal, TI |
@@ -343,6 +343,20 @@ Peraturan Perusahaan mengaturnya (lihat bagian 12).
 | 10 | Template pasal Perjanjian Kerja yang berlaku? | Disediakan Legal/Kepatuhan sebelum Tahap 3. |
 | 11 | Pengingat akhir kontrak dikirim ke siapa saja? | HR dan Kepala Bagian pegawai yang bersangkutan, 60 dan 30 hari sebelumnya. |
 | 12 | Halaman verifikasi QR boleh diakses tanpa login (oleh pihak luar seperti bank/kedutaan)? | Ya untuk SKK, hanya menampilkan nomor, jenis, tanggal, nama, dan status. SP dan Perjanjian Kerja hanya untuk yang sudah login. |
+
+
+### Keputusan 22 Desember 2026 (Tahap 1 — SKK)
+
+| No. | Keputusan |
+|---|---|
+| 1 | Penandatangan SKK: Kepala Bagian SDM, **dipilih di menu Pengaturan Administrasi SDM** (pegawai + jabatan di surat, ID & EN). |
+| 2 | Alur persetujuan diatur di menu yang sama: *Cukup disetujui HR* (bawaan) atau *HR lalu penandatangan* (penandatangan menyetujui di Dokumen Saya). |
+| 3 | Format nomor bawaan `{nomor}/SKK/SDM/{bulan_romawi}/{tahun}`, bisa diubah di pengaturan. |
+| 4 | SKK bahasa Inggris tersedia sebagai pilihan saat pengajuan. |
+| 5 | Penghasilan **tidak** diambil dari payroll (belum final). HR dapat mencentang *Sertakan keterangan penghasilan* saat mengunduh dan mengisi nominal manual; nominal tidak disimpan dan tidak tampil di verifikasi QR. |
+| 6 | Masa berlaku ditulis di surat (bawaan 3 bulan, bisa diatur 1–12 bulan). |
+| 7 | Halaman verifikasi QR `/verifikasi/dokumen/{id}` terbuka tanpa login: nomor, jenis, tanggal, nama, status (Sah / Masa berlaku habis / Dibatalkan). |
+| 8 | Teks surat memakai format baku yang disepakati; PDF dibuat saat diunduh dari data yang dibekukan saat terbit (tidak perlu volume storage baru). |
 
 ---
 

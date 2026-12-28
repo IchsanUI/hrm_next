@@ -6,6 +6,16 @@
 export type ReleaseNote = { title: string; points: string[] }
 
 export const RELEASE_NOTES: Record<string, ReleaseNote> = {
+  "1.11.0": {
+    title: "Surat Keterangan Kerja, 2FA untuk semua pegawai, dan perbaikan tampilan",
+    points: [
+      "Menu **Dokumen Saya**: ajukan **Surat Keterangan Kerja** (Bahasa Indonesia/Inggris) secara mandiri. Surat yang terbit bisa diunduh dan keasliannya dicek lewat **kode QR**.",
+      "**Autentikasi Dua Faktor (2FA)** kini bisa diaktifkan semua pegawai dari Pengaturan Akun sebagai pengaman tambahan saat login.",
+      "Menu yang sedang dalam pengembangan atau pemeliharaan kini ditandai **gembok** beserta keterangannya.",
+      "Halaman login kini punya tombol **tema terang/gelap**.",
+      "Pusat Bantuan diperbarui dengan pertanyaan seputar 2FA dan Dokumen Saya.",
+    ],
+  },
   "1.10.0": {
     title: "Pengumuman, Riwayat Izin di dashboard, dan tampilan baru",
     points: [

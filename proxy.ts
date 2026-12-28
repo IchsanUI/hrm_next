@@ -1,10 +1,12 @@
 import NextAuth from "next-auth"
 import authConfig from "@/auth.config"
 import { menuKeyForPath } from "@/lib/hr-menu-access"
+import { featureForPath, lockedPageHref } from "@/lib/feature-registry"
+import { getFeatureLocks } from "@/lib/feature-flags"
 
 const { auth } = NextAuth(authConfig)
 
-export default auth((req) => {
+export default auth(async (req) => {
   const { nextUrl } = req
   const isLoggedIn = !!req.auth
   const role = req.auth?.user?.role
@@ -92,6 +94,27 @@ export default auth((req) => {
   // self-service miliknya sendiri setelah diberi akses admin.
   if (isEmployeeRoute && !employeeId) {
     return Response.redirect(new URL(homeForRole, nextUrl))
+  }
+  // Fitur yang dinonaktifkan sementara oleh SuperAdmin (lib/feature-registry.ts,
+  // docs/prd-penonaktifan-fitur.md): halaman dialihkan ke keterangan, kiriman
+  // formulir/server action ditolak. SuperAdmin selalu lolos untuk menguji;
+  // HR Admin ikut terkunci seperti pegawai lain. Tab Notifikasi tetap bisa
+  // dibuka walau Pengumuman nonaktif (notifikasi tinggal di halaman yang sama).
+  if (isEmployeeRoute && role !== "SUPER_ADMIN") {
+    const feature = featureForPath(nextUrl.pathname)
+    if (feature) {
+      const locks = await getFeatureLocks()
+      const notificationTab =
+        feature.key === "pengumuman" &&
+        nextUrl.pathname === "/pegawai/pengumuman" &&
+        nextUrl.searchParams.get("tab") === "notifikasi"
+      if (locks[feature.key] && !notificationTab) {
+        if (req.method !== "GET" && req.method !== "HEAD") {
+          return Response.json({ error: "Fitur ini sedang dinonaktifkan sementara." }, { status: 403 })
+        }
+        return Response.redirect(new URL(lockedPageHref(feature.key), nextUrl))
+      }
+    }
   }
 })
 

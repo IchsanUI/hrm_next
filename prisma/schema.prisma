@@ -706,6 +706,7 @@ model Employee {
   teamFeedPosts                    TeamFeedPost[]
   teamFeedLikes                    TeamFeedLike[]
   teamFeedCommentLikes             TeamFeedCommentLike[]
+  hrLetters                        HrLetter[]
 
   @@map("employees")
 }
@@ -3575,4 +3576,120 @@ model AnnouncementRecipient {
   @@unique([announcementId, userId])
   @@index([userId, readAt])
   @@map("announcement_recipients")
+}
+
+// Penonaktifan fitur sementara (docs/prd-penonaktifan-fitur.md). Satu baris per
+// fitur yang pernah diatur SuperAdmin; fitur tanpa baris = AKTIF. Daftar
+// fitur, jalur URL, dan kalimat bawaan ada di lib/feature-registry.ts.
+enum FeatureStatus {
+  AKTIF
+  PENGEMBANGAN
+  PEMELIHARAAN
+}
+
+model FeatureFlag {
+  key                String        @id @db.VarChar(50)
+  status             FeatureStatus @default(AKTIF)
+  message            String?       @db.VarChar(200)
+  availableText      String?       @db.VarChar(100)
+  // Jadwal aktif otomatis (null = diaktifkan manual).
+  activateAt         DateTime?
+  announceOnActivate Boolean       @default(false)
+  announceTitle      String?       @db.VarChar(200)
+  announceBody       String?       @db.Text
+  updatedAt          DateTime      @updatedAt
+  updatedByUserId    Int?
+
+  @@index([status, activateAt])
+  @@map("feature_flags")
+}
+
+// ── Administrasi SDM (docs/prd-hr-administration.md) ───────────────────────
+// Tahap 1: Surat Keterangan Kerja (SKK). Jenis lain (SP, Perjanjian Kerja)
+// akan menambah nilai HrLetterType.
+
+enum HrLetterType {
+  SKK
+}
+
+enum HrLetterStatus {
+  MENUNGGU // diajukan pegawai, menunggu diproses HR
+  MENUNGGU_TTD // disetujui HR, menunggu penandatangan (alur HR_THEN_SIGNER)
+  TERBIT
+  DITOLAK
+  DIBATALKAN // dibatalkan pemohon sebelum terbit, atau dicabut HR setelah terbit
+}
+
+enum HrLetterLanguage {
+  ID
+  EN
+}
+
+enum HrLetterApprovalMode {
+  HR_ONLY // HR memproses lalu surat langsung terbit
+  HR_THEN_SIGNER // HR memverifikasi, penandatangan menyetujui, lalu terbit
+}
+
+model HrLetter {
+  id                Int              @id @default(autoincrement())
+  publicId          String           @unique @default(cuid())
+  type              HrLetterType     @default(SKK)
+  status            HrLetterStatus   @default(MENUNGGU)
+  employeeId        Int
+  employee          Employee         @relation(fields: [employeeId], references: [id])
+  language          HrLetterLanguage @default(ID)
+  purposeKey        String           @db.VarChar(30)
+  purposeText       String           @db.VarChar(200)
+  note              String?          @db.VarChar(500)
+  requestedByUserId Int?
+  createdByHr       Boolean          @default(false)
+  // Nomor diambil saat terbit dan tidak pernah dipakai ulang (juga bila dicabut).
+  letterNumber      String?          @unique @db.VarChar(100)
+  sequence          Int?
+  year              Int?
+  issuedAt          DateTime?
+  validUntil        DateTime?        @db.Date
+  // Penandatangan & data pegawai dibekukan saat diteruskan/terbit, supaya isi
+  // surat tidak berubah walau data pegawai atau pengaturan diganti kemudian.
+  signerEmployeeId  Int?
+  signerName        String?          @db.VarChar(191)
+  signerTitle       String?          @db.VarChar(150)
+  signerTitleEn     String?          @db.VarChar(150)
+  snapshot          Json?
+  processedByUserId Int?
+  processedAt       DateTime?
+  signedAt          DateTime?
+  rejectReason      String?          @db.VarChar(500)
+  cancelReason      String?          @db.VarChar(500)
+  cancelledAt       DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@index([employeeId, createdAt])
+  @@index([status])
+  @@index([signerEmployeeId, status])
+  @@map("hr_letters")
+}
+
+model HrLetterCounter {
+  type    HrLetterType
+  year    Int
+  lastSeq Int          @default(0)
+
+  @@id([type, year])
+  @@map("hr_letter_counters")
+}
+
+model HrLetterSettings {
+  id                  Int                  @id @default(1)
+  skkSignerEmployeeId Int?
+  skkSignerTitle      String               @default("Kepala Bagian SDM") @db.VarChar(150)
+  skkSignerTitleEn    String               @default("Head of Human Resources Division") @db.VarChar(150)
+  skkNumberFormat     String               @default("{nomor}/SKK/SDM/{bulan_romawi}/{tahun}") @db.VarChar(100)
+  skkValidityMonths   Int                  @default(3)
+  skkApprovalMode     HrLetterApprovalMode @default(HR_ONLY)
+  updatedAt           DateTime             @updatedAt
+  updatedByUserId     Int?
+
+  @@map("hr_letter_settings")
 }

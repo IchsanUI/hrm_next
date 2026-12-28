@@ -63,6 +63,14 @@ export default async function KebijakanKeamananPage() {
     .filter((r) => r.status.state === "MUST_CHANGE" || r.status.state === "EXPIRED" || r.status.state === "WARNING")
     .sort((a, b) => (a.status.daysLeft ?? -1) - (b.status.daysLeft ?? -1))
 
+  const passwordDefaults = {
+    enabled: !!policy.intervalDays,
+    intervalDays: policy.intervalDays ?? 90,
+    warningDays: policy.warningDays,
+    historyCount: policy.historyCount,
+    effectiveDate: toDateInput(policy.effectiveAt ?? new Date()),
+  }
+
   return (
     <div>
       <Breadcrumb items={[{ label: "Dashboard", href: "/admin/dashboard" }, { label: "Kebijakan Keamanan" }]} />
@@ -80,16 +88,9 @@ export default async function KebijakanKeamananPage() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:items-start">
         <div className="grid gap-6">
-          <SessionPolicyForm defaults={sessionPolicy} />
-          <PasswordPolicyForm
-            defaults={{
-              enabled: !!policy.intervalDays,
-              intervalDays: policy.intervalDays ?? 90,
-              warningDays: policy.warningDays,
-              historyCount: policy.historyCount,
-              effectiveDate: toDateInput(policy.effectiveAt ?? new Date()),
-            }}
-          />
+          {/* key dari nilai tersimpan: form dipasang ulang setelah simpan, karena defaultValue input Base UI tidak boleh berubah. */}
+          <SessionPolicyForm key={JSON.stringify(sessionPolicy)} defaults={sessionPolicy} />
+          <PasswordPolicyForm key={JSON.stringify(passwordDefaults)} defaults={passwordDefaults} />
         </div>
 
         <Card className="gap-0 pb-0">

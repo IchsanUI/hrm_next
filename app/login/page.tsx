@@ -4,6 +4,7 @@ import { Clock } from "lucide-react";
 
 import { LoginForm } from "@/components/login-form";
 import { LoginTagline } from "@/components/login-tagline";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { TimeOfDayWallpaper } from "@/components/time-of-day-wallpaper";
 import { APP_VERSION } from "@/lib/app-version";
 import { getSessionPolicy } from "@/lib/session-policy";
@@ -120,7 +121,11 @@ export default async function LoginPage({
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col items-center justify-center px-4 py-10 sm:px-8">
+      <div className="relative flex flex-1 flex-col items-center justify-center px-4 py-10 sm:px-8">
+        {/* Tombol ganti tema — sama seperti di topbar dashboard, pojok kanan-atas panel form. */}
+        <div className="absolute top-3 right-3 sm:top-4 sm:right-4">
+          <ThemeToggle />
+        </div>
         <div className="w-full max-w-sm">
           {/* Wordmark logo — HANYA mobile/tablet (lg:hidden), duplikat dari
               versi yang nempel di pojok foto pada desktop (lihat atas).

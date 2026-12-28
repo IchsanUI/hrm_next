@@ -81,6 +81,7 @@ const SURAT_KEHADIRAN: SuratReportOption[] = [
     formatDescription:
       "Satu baris per tap mesin fingerprint (Waktu, PIN, Nama Terhubung, Nama Mesin, Lokasi, Catatan, Jenis, Verifikasi) apa adanya tanpa diringkas — untuk audit/arsip, diurutkan berdasarkan Nama (Mesin).",
     withEmployeeFilter: true,
+    withMonthRange: true,
   },
 ]
 

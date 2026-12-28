@@ -18,6 +18,7 @@ export type DocumentSealType = {
 export const DOCUMENT_SEAL_TYPES = {
   PAYSLIP: { label: "Slip Gaji", kind: "STAMP", signerRef: "SDM", signerName: "Bagian SDM" },
   HEALTH_CLAIM_MEMO: { label: "Nota Dinas Klaim Kesehatan", kind: "STAMP", signerRef: "SDM", signerName: "Bagian SDM" },
+  HR_LETTER_SKK: { label: "Surat Keterangan Kerja", kind: "STAMP", signerRef: "SDM", signerName: "Bagian SDM" },
 } as const satisfies Record<string, DocumentSealType>
 
 export type DocumentSealSourceType = keyof typeof DOCUMENT_SEAL_TYPES

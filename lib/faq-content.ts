@@ -42,6 +42,12 @@ export type FaqIcon =
   | "vehicle"
   | "vehicleStaff"
   | "driver"
+  | "announcement"
+  | "documents"
+  | "hrDocuments"
+  | "report"
+  | "systemDashboard"
+  | "featureFlags"
 
 export type FaqTopic = {
   id: string
@@ -60,7 +66,7 @@ export const FAQ_TOPICS: FaqTopic[] = [
   {
     id: "akun",
     title: "Akun & Login",
-    description: "Masuk, kata sandi, dan akun terkunci",
+    description: "Masuk, kata sandi, 2FA, dan akun terkunci",
     icon: "account",
     audience: "pegawai",
     link: { href: "/pegawai/pengaturan", label: "Buka Pengaturan Akun" },
@@ -124,6 +130,41 @@ export const FAQ_TOPICS: FaqTopic[] = [
             ],
           },
           "Untuk masalah lain terkait login, gunakan tombol **Laporkan Kendala** di halaman yang sama.",
+        ],
+      },
+      {
+        q: "Apa itu 2FA dan bagaimana cara mengaktifkannya?",
+        a: [
+          "**Autentikasi dua faktor (2FA)** adalah pengaman tambahan: selain kata sandi, login juga meminta **kode 6 digit** dari aplikasi authenticator di HP Anda. Kalau kata sandi Anda bocor, orang lain tetap tidak bisa masuk tanpa HP Anda. Untuk pegawai, 2FA bersifat **opsional**.",
+          {
+            steps: [
+              "Pasang aplikasi authenticator di HP, mis. Google Authenticator, Microsoft Authenticator, atau Authy.",
+              "Buka **Pengaturan Akun**, lalu klik **Aktifkan 2FA** pada kartu Autentikasi Dua Faktor.",
+              "Pindai kode QR dengan aplikasi authenticator (atau ketik kuncinya secara manual).",
+              "Masukkan 6 digit kode yang muncul di aplikasi, lalu klik **Verifikasi & Aktifkan**.",
+            ],
+          },
+          "Setelah aktif, kode diminta **setiap kali login**. Untuk mematikannya, klik **Nonaktifkan 2FA** di kartu yang sama (perlu kata sandi dan kode 2FA saat ini).",
+        ],
+      },
+      {
+        q: "HP saya hilang atau ganti HP, padahal 2FA aktif. Bagaimana login?",
+        a: [
+          "Hubungi **Super Admin** untuk **me-reset 2FA** akun Anda. Setelah di-reset, login cukup dengan kata sandi seperti biasa, dan Anda mendapat notifikasi. Bila ingin, aktifkan lagi 2FA dari Pengaturan Akun memakai HP baru.",
+          { note: "Ganti HP yang masih ada di tangan? Nonaktifkan 2FA dulu dari HP lama, lalu aktifkan ulang dengan HP baru, tanpa perlu menghubungi Super Admin." },
+        ],
+      },
+      {
+        q: "Kenapa ada menu yang redup dengan ikon gembok?",
+        a: [
+          "Fitur itu sedang **dalam pengembangan** atau **pemeliharaan** dan dinonaktifkan sementara oleh Admin Sistem. Menunya tetap tampil, tetapi saat dibuka Anda diarahkan ke halaman keterangan yang berisi alasan dan perkiraan kapan fitur bisa dipakai lagi.",
+          "Data Anda di fitur tersebut tidak berubah dan tidak hilang. Bila fitur diaktifkan kembali, Anda bisa langsung memakainya, dan biasanya ada pengumuman pemberitahuan.",
+        ],
+      },
+      {
+        q: "Bagaimana mengganti tampilan terang atau gelap?",
+        a: [
+          "Klik ikon **matahari/bulan** di pojok kanan atas, baik di halaman login maupun setelah masuk. Pilihan tersimpan di perangkat Anda.",
         ],
       },
       {
@@ -530,6 +571,79 @@ export const FAQ_TOPICS: FaqTopic[] = [
     ],
   },
   {
+    id: "dokumen-saya",
+    title: "Dokumen Saya",
+    description: "Surat Keterangan Kerja dan verifikasi QR",
+    icon: "documents",
+    audience: "pegawai",
+    link: { href: "/pegawai/dokumen-saya", label: "Buka Dokumen Saya" },
+    items: [
+      {
+        q: "Bagaimana cara mengajukan Surat Keterangan Kerja (SKK)?",
+        a: [
+          {
+            steps: [
+              "Buka **Dokumen Saya**, lalu klik **Ajukan SKK**.",
+              "Pilih bahasa surat: **Bahasa Indonesia**, atau **Bahasa Inggris** untuk keperluan visa/luar negeri.",
+              "Pilih keperluan (KPR/Kredit, Visa, Beasiswa/Pendidikan, Pembukaan Rekening, Administrasi Instansi Pemerintah) atau **Lainnya** lalu tuliskan sendiri.",
+              "Tambahkan catatan untuk HR bila perlu, lalu klik **Kirim Pengajuan**.",
+            ],
+          },
+          "Nama, NIP, jabatan, bagian, status kepegawaian, tanggal mulai bekerja, dan masa kerja terisi otomatis dari data kepegawaian Anda. Kalau ada yang keliru, minta HR membetulkan data Anda sebelum surat diterbitkan.",
+        ],
+      },
+      {
+        q: "Bagaimana saya tahu surat sudah terbit?",
+        a: [
+          "Anda mendapat notifikasi saat surat **Terbit**, **Ditolak** (beserta alasannya), atau **Dibatalkan**. Surat yang sudah terbit bisa dibuka dengan **Lihat** atau diunduh dengan **Unduh** di Dokumen Saya.",
+          {
+            table: {
+              head: ["Status", "Arti"],
+              rows: [
+                ["Menunggu Diproses", "Pengajuan menunggu HR. Masih bisa Anda batalkan."],
+                ["Menunggu Tanda Tangan", "Sudah diverifikasi HR, menunggu persetujuan penandatangan."],
+                ["Terbit", "Surat bernomor resmi dan siap diunduh."],
+                ["Ditolak", "Tidak diterbitkan. Alasannya tertulis di bawah surat."],
+                ["Dibatalkan", "Dibatalkan oleh Anda sebelum diproses, atau dicabut HR setelah terbit."],
+              ],
+            },
+          },
+        ],
+      },
+      {
+        q: "Berapa lama surat berlaku?",
+        a: [
+          "Masa berlaku tertulis di surat (bawaan **3 bulan** sejak tanggal terbit, sesuai pengaturan HR). Setelah lewat, ajukan surat baru. Status **Masa berlaku habis** juga terlihat di Dokumen Saya.",
+        ],
+      },
+      {
+        q: "Bagaimana pihak bank atau kedutaan memeriksa keaslian surat?",
+        a: [
+          "Setiap surat terbit memiliki **kode QR**. Saat dipindai, terbuka halaman verifikasi HRIS **tanpa perlu login** yang menampilkan nomor, jenis, tanggal terbit, nama, dan status surat: **Sah**, **Masa berlaku habis**, atau **Dibatalkan**.",
+          "Data lain seperti NIP atau penghasilan tidak ditampilkan di halaman verifikasi.",
+        ],
+      },
+      {
+        q: "Apakah surat bisa mencantumkan penghasilan?",
+        a: [
+          "Surat yang Anda unduh sendiri tidak mencantumkan penghasilan. Bila keperluan Anda (mis. KPR) membutuhkan keterangan penghasilan, hubungi HR. HR dapat mengunduh versi dengan keterangan penghasilan.",
+        ],
+      },
+      {
+        q: "Berapa banyak pengajuan yang boleh saya kirim?",
+        a: [
+          "Maksimal **3 pengajuan** yang belum selesai (Menunggu Diproses atau Menunggu Tanda Tangan) sekaligus. Pengajuan yang masih **Menunggu Diproses** bisa dibatalkan sendiri lewat tombol **Batalkan**.",
+        ],
+      },
+      {
+        q: "Kenapa ada bagian \"Menunggu Tanda Tangan Anda\"?",
+        a: [
+          "Bagian ini hanya muncul bagi pegawai yang ditunjuk sebagai **penandatangan SKK**, bila alur persetujuannya memakai penandatangan. Klik **Pratinjau** untuk memeriksa surat, lalu **Setujui & Tandatangani** agar surat terbit, atau **Tolak** dengan alasan.",
+        ],
+      },
+    ],
+  },
+  {
     id: "ruang-tim",
     title: "Ruang Tim",
     description: "Berbagi kabar dan menandai rekan",
@@ -542,6 +656,42 @@ export const FAQ_TOPICS: FaqTopic[] = [
         a: [
           "Ketik **@** lalu nama rekan dan pilih dari daftar. Rekan yang ditandai mendapat notifikasi.",
           "Ketik **@all** untuk menandai **semua rekan satu bagian** sekaligus. Pegawai di bagian lain tidak menerima notifikasi.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "pengumuman",
+    title: "Pengumuman & Notifikasi",
+    description: "Pengumuman kantor, wajib baca, dan notifikasi",
+    icon: "announcement",
+    audience: "pegawai",
+    link: { href: "/pegawai/pengumuman", label: "Buka Pengumuman" },
+    items: [
+      {
+        q: "Di mana saya melihat pengumuman dan notifikasi?",
+        a: [
+          "Di menu **Pengumuman**. Ada dua tab: **Pengumuman** untuk pengumuman kantor, dan **Notifikasi** untuk pemberitahuan pribadi (izin disetujui, slip gaji terbit, booking mobil, dan lainnya). Angka merah di menu menunjukkan yang belum dibaca.",
+          "Notifikasi terbaru juga bisa dibuka dari ikon **lonceng** di pojok kanan atas.",
+        ],
+      },
+      {
+        q: "Kenapa muncul jendela pengumuman saat saya membuka aplikasi?",
+        a: [
+          "Itu pengumuman **wajib baca**, misalnya perubahan kebijakan atau pemeliharaan sistem. Baca isinya lalu klik **Saya sudah membaca**. Jendela tidak akan muncul lagi untuk pengumuman yang sama, dan waktu Anda membaca tercatat.",
+        ],
+      },
+      {
+        q: "Apa arti pengumuman yang tampil di atas dashboard?",
+        a: [
+          "Pengumuman berlabel **Penting** disematkan di dashboard sampai Anda membacanya atau sampai tanggal berakhirnya lewat. Setelah itu tetap bisa dibuka lagi di menu Pengumuman.",
+        ],
+      },
+      {
+        q: "Bagaimana mencari pengumuman lama?",
+        a: [
+          "Di tab Pengumuman, pilih **kategori** (Pembaruan Sistem, Pemeliharaan, Kepegawaian, Umum, Mendesak) atau ketik kata kunci di kotak **Cari pengumuman**. Pengumuman yang tampil untuk pegawai adalah **3 bulan terakhir**.",
+          "Lampiran PDF dan gambar dapat dibuka langsung dari halaman detail pengumuman.",
         ],
       },
     ],
@@ -955,6 +1105,50 @@ export const FAQ_TOPICS: FaqTopic[] = [
     ],
   },
   {
+    id: "admin-absensi",
+    title: "Absensi",
+    description: "Dashboard, data mesin fingerprint, dan sinkronisasi",
+    icon: "attendance",
+    audience: "admin",
+    link: { href: "/admin/absensi/dashboard", label: "Buka Dashboard Absensi" },
+    items: [
+      {
+        q: "Apa saja yang ditampilkan Dashboard Absensi?",
+        a: [
+          {
+            list: [
+              "**Kehadiran harian**: komposisi status pegawai di setiap hari kerja.",
+              "**Paling sering terlambat**: jumlah hari terlambat dan total menitnya.",
+              "**Paling sering tidak hadir**: hari kerja tanpa tap dan tanpa izin.",
+              "**Paling sering pulang cepat**: tap pulang sebelum jam pulang shift.",
+              "**Tingkat kehadiran per bulan**: hari hadir dibanding hari kerja.",
+            ],
+          },
+          "Gunakan filter periode dan bagian di bagian atas untuk mempersempit data.",
+        ],
+      },
+      {
+        q: "Bagaimana data dari mesin fingerprint masuk ke sistem?",
+        a: [
+          "Server mengambil data dari semua mesin aktif secara **otomatis** sesuai **Interval Polling** di Pengaturan Absensi. Untuk mengambil saat itu juga, klik **Ambil Data Mesin** di halaman Data Absensi.",
+          "Daftar mesin, sinkronisasi jam mesin, dan interval diatur di **Pengaturan Absensi**.",
+        ],
+      },
+      {
+        q: "Ada baris \"Belum terhubung\" di Data Absensi. Apa artinya?",
+        a: [
+          "PIN mesin pada baris itu belum dipetakan ke pegawai mana pun, sehingga tapnya belum masuk ke riwayat absensi pegawai. Isi **PIN Absensi** di form edit data pegawai yang bersangkutan.",
+        ],
+      },
+      {
+        q: "Bagaimana mengunduh rekap absensi?",
+        a: [
+          "Buka **Laporan → Laporan Kehadiran**. Tersedia **Rekap Kehadiran** (ringkasan per pegawai per bulan) dan **Export Data Mentah** (setiap tap apa adanya, untuk audit).",
+        ],
+      },
+    ],
+  },
+  {
     id: "admin-izin",
     title: "Pengaturan Izin & Alur Approval",
     description: "Mengatur approver, batas pengajuan, dan saldo cuti",
@@ -1191,6 +1385,70 @@ export const FAQ_TOPICS: FaqTopic[] = [
     ],
   },
   {
+    id: "admin-administrasi-sdm",
+    title: "Administrasi SDM",
+    description: "Surat Keterangan Kerja: proses, terbitkan, batalkan",
+    icon: "hrDocuments",
+    audience: "admin",
+    link: { href: "/admin/hr-administration", label: "Buka Administrasi SDM" },
+    items: [
+      {
+        q: "Apa yang perlu disiapkan sebelum SKK bisa diterbitkan?",
+        a: [
+          {
+            steps: [
+              "Buka **Administrasi SDM → Pengaturan**.",
+              "Pilih **pegawai penandatangan** dan isi jabatan yang tertulis di surat (versi Indonesia dan Inggris). Tanda tangan diambil dari TTD di data pegawai tersebut.",
+              "Pilih **alur persetujuan**, periksa **format nomor**, dan atur **masa berlaku** surat.",
+              "Simpan. Selama penandatangan belum dipilih, surat belum bisa diterbitkan.",
+            ],
+          },
+          "HR Admin perlu diberi akses **Surat Keterangan Kerja** (dan **Pengaturan Administrasi SDM** bila perlu mengubah pengaturan) di Manajemen Akses HR.",
+        ],
+      },
+      {
+        q: "Apa beda kedua alur persetujuan?",
+        a: [
+          {
+            table: {
+              head: ["Alur", "Cara kerja"],
+              rows: [
+                ["Cukup disetujui HR", "HR klik **Terbitkan**, surat langsung terbit bernomor dengan tanda tangan penandatangan."],
+                ["HR lalu penandatangan", "HR klik **Setujui & Teruskan**. Penandatangan mendapat notifikasi dan menyetujui di menu **Dokumen Saya**, lalu surat terbit."],
+              ],
+            },
+          },
+        ],
+      },
+      {
+        q: "Bagaimana memproses pengajuan dari pegawai?",
+        a: [
+          "Pengajuan baru tampil di tab **Perlu Tindakan**, dan HR mendapat notifikasi. Klik **Pratinjau** untuk melihat draf surat, lalu **Terbitkan** / **Setujui & Teruskan**, atau **Tolak** dengan alasan yang dikirim ke pegawai.",
+          "HR juga bisa membuat surat tanpa pengajuan lewat tombol **Buat SKK**.",
+        ],
+      },
+      {
+        q: "Bagaimana mencantumkan penghasilan di SKK?",
+        a: [
+          "Pada surat yang sudah terbit, klik **Unduh**, centang **Sertakan keterangan penghasilan**, lalu isi penghasilan bruto per bulan. Nominal hanya tercetak di PDF itu, tidak disimpan, dan tidak tampil di halaman verifikasi QR.",
+        ],
+      },
+      {
+        q: "Surat sudah terbit tetapi ada yang salah. Bagaimana?",
+        a: [
+          "Surat terbit tidak bisa diedit. Klik **Batalkan** dan tuliskan alasannya, lalu buat surat baru setelah data diperbaiki. Nomor surat yang dibatalkan tidak dipakai ulang, dan pemindaian QR-nya menampilkan status **Dibatalkan**.",
+          { note: "Data pegawai di surat dibekukan saat terbit. Perbaiki data pegawai lebih dulu sebelum menerbitkan surat pengganti." },
+        ],
+      },
+      {
+        q: "Bagaimana nomor surat dibuat?",
+        a: [
+          "Nomor diambil otomatis saat surat terbit, berurut per tahun, dengan format dari pengaturan (bawaan {nomor}/SKK/SDM/{bulan_romawi}/{tahun}, contoh **001/SKK/SDM/XII/2026**). Sistem menjamin tidak ada nomor ganda walau dua surat terbit bersamaan.",
+        ],
+      },
+    ],
+  },
+  {
     id: "admin-perpustakaan",
     title: "Kelola Perpustakaan",
     description: "Mengunggah dokumen dan memantau pembaca",
@@ -1353,6 +1611,140 @@ export const FAQ_TOPICS: FaqTopic[] = [
   },
   // ─────────────────────────── SUPER ADMIN ───────────────────────────
   {
+    id: "admin-pengumuman",
+    title: "Kelola Pengumuman",
+    description: "Membuat, menjadwalkan, memantau, dan menarik pengumuman",
+    icon: "announcement",
+    audience: "admin",
+    link: { href: "/admin/pengumuman", label: "Buka Kelola Pengumuman" },
+    items: [
+      {
+        q: "Siapa yang bisa membuat pengumuman?",
+        a: [
+          {
+            table: {
+              head: ["Peran", "Batasan"],
+              rows: [
+                ["Super Admin", "Semua kategori, semua pengumuman, tanpa batas kirim."],
+                ["HR Admin (akses menu Pengumuman)", "Kategori Kepegawaian, Umum, dan Mendesak. Maksimal **5 pengumuman per hari**. Hanya bisa mengubah, menarik, dan melihat statistik pengumuman miliknya sendiri."],
+              ],
+            },
+          },
+        ],
+      },
+      {
+        q: "Bagaimana membuat pengumuman?",
+        a: [
+          {
+            steps: [
+              "Klik **Buat Pengumuman**, isi judul dan isi. Isi mendukung paragraf, daftar (awali baris dengan \"- \"), **teks tebal**, dan tautan otomatis.",
+              "Pilih kategori dan **Sasaran penerima**: Semua pengguna, Bagian tertentu, atau Orang tertentu. Sasaran tidak dapat diubah setelah terbit.",
+              "Lampirkan PDF (maks. 3 file, 10 MB per file) atau gambar (maks. 6 file, 5 MB per file) bila perlu.",
+              "Atur opsi: **Penting** (disematkan di dashboard), **Wajib baca** (muncul sebagai jendela sampai dibaca), dan **Berakhir pada** (opsional).",
+              "Klik **Pratinjau** untuk melihat tampilan penerima, lalu **Terbitkan sekarang**, **Jadwalkan** pada tanggal dan jam tertentu, atau **Simpan Draf**.",
+            ],
+          },
+          "Penerima mendapat notifikasi dan push di perangkat yang berlangganan.",
+        ],
+      },
+      {
+        q: "Bagaimana mengetahui siapa yang belum membaca?",
+        a: [
+          "Buka detail pengumuman untuk melihat jumlah penerima, yang sudah dan belum membaca, beserta waktu bacanya. Tombol **Ingatkan** mengirim notifikasi ulang hanya kepada yang belum membaca, paling sering sekali per 24 jam per pengumuman.",
+        ],
+      },
+      {
+        q: "Bagaimana membatalkan pengumuman yang sudah terbit?",
+        a: [
+          "Klik **Tarik** dan tuliskan alasannya. Pengumuman hilang dari penerima, tetapi tetap tersimpan di arsip admin beserta alasan penarikan.",
+          "Untuk membuat pengumuman serupa, gunakan **Salin**. Lampiran tidak ikut tersalin.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "admin-laporan",
+    title: "Laporan",
+    description: "Rekap Excel kehadiran, izin, lembur, payroll, klaim, kendaraan",
+    icon: "report",
+    audience: "admin",
+    link: { href: "/admin/laporan", label: "Buka Laporan" },
+    items: [
+      {
+        q: "Laporan apa saja yang tersedia?",
+        a: [
+          {
+            table: {
+              head: ["Laporan", "Isi"],
+              rows: [
+                ["Laporan Kehadiran", "Rekap Kehadiran per pegawai per bulan dan Export Data Mentah tap mesin"],
+                ["Laporan Izin & Cuti", "Rekap Absen (KPI) dan rekap izin per bulan"],
+                ["Laporan Data Pegawai", "Ekspor data kepegawaian, versi ringkas dan versi lengkap"],
+                ["Laporan Lembur", "Rekap lembur yang selesai beserta tarif, pajak, dan rekening"],
+                ["Laporan Payroll", "Data Gaji Kehadiran Pegawai per periode"],
+                ["Laporan Klaim Kesehatan", "Rekap klaim bulanan dan rekap plafon per periode"],
+                ["Laporan Kendaraan Dinas", "Rincian booking, rekap per mobil, dan rekap per pemohon"],
+              ],
+            },
+          },
+          "Semua laporan diunduh dalam format **Excel (.xlsx)**. Untuk laporan bulanan, pilih jenis lalu bulannya di jendela yang muncul. Penjelasan kolom tiap laporan tertulis di jendela tersebut.",
+        ],
+      },
+      {
+        q: "Siapa yang bisa membuka menu Laporan?",
+        a: [
+          "Super Admin, dan HR Admin yang diberi akses **Laporan** di Manajemen Akses HR.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "sa-dashboard",
+    title: "Dashboard Sistem",
+    description: "Pemeriksaan sistem, anomali pengguna, dan log keamanan",
+    icon: "systemDashboard",
+    audience: "superadmin",
+    link: { href: "/admin/dashboard", label: "Buka Dashboard" },
+    items: [
+      {
+        q: "Apa yang ditampilkan Dashboard Super Admin?",
+        a: [
+          "Dashboard Super Admin berisi pemantauan sistem dan keamanan, bukan data pegawai. Rentang waktunya bisa dipilih: **24 jam**, **7 hari**, atau **30 hari**.",
+          {
+            list: [
+              "**Pemeriksaan sistem**: database, login gagal, anomali, akun terkunci, IP diblokir, 2FA Super Admin, backup terakhir, ruang disk, laporan kendala. Semuanya sebaiknya hijau.",
+              "**Anomali pengguna** dan daftar akun/IP yang **diblokir**.",
+              "Login per role, perangkat & browser, jenis aktivitas, alamat IP teratas, dan login gagal per username.",
+              "**Log keamanan terbaru**, pengguna paling aktif, kesehatan akun, serta kondisi server & penyimpanan.",
+            ],
+          },
+        ],
+      },
+      {
+        q: "Anomali apa saja yang dideteksi?",
+        a: [
+          {
+            table: {
+              head: ["Anomali", "Kapan muncul"],
+              rows: [
+                ["Login gagal beruntun", "3 kali atau lebih untuk satu akun (5 kali = Kritis)"],
+                ["Gagal lalu berhasil", "Berhasil login setelah 3 kali gagal dalam 1 jam"],
+                ["Banyak IP", "Satu akun dipakai dari 3 IP atau lebih"],
+                ["IP baru", "Login dari IP yang belum pernah dipakai akun itu"],
+                ["Di luar jam kerja", "Login antara pukul 22.00 dan 05.00 WIB"],
+                ["Hapus massal", "10 penghapusan data atau lebih (Kritis)"],
+                ["Unduh massal", "30 unduhan atau lebih"],
+                ["Kode pemulihan 2FA dipakai", "Super Admin masuk memakai kode pemulihan"],
+                ["Perubahan hak akses", "Akses HR diberikan/dicabut atau akun diaktifkan/dinonaktifkan"],
+              ],
+            },
+          },
+          "Klik baris anomali untuk membuka Log Aktivitas pada tanggal kejadian.",
+        ],
+      },
+    ],
+  },
+  {
     id: "sa-akses",
     title: "Manajemen Akses HR",
     description: "Memberi HR Admin akses per sub-menu",
@@ -1397,6 +1789,14 @@ export const FAQ_TOPICS: FaqTopic[] = [
         q: "Kenapa Super Admin wajib memakai 2FA?",
         a: [
           "Akun Super Admin memegang seluruh data, termasuk backup dan hak akses. Super Admin yang belum mengaktifkan autentikasi dua langkah (aplikasi authenticator) selalu diarahkan ke halaman pengaturan 2FA sampai selesai.",
+        ],
+      },
+      {
+        q: "Pegawai kehilangan HP dan tidak bisa login karena 2FA. Apa yang dilakukan?",
+        a: [
+          "Pastikan dulu identitas pemilik akun (mis. konfirmasi langsung). Lalu di **Manajemen Pengguna**, cari akunnya (kolom **2FA** bertanda Aktif), klik **Reset 2FA**, dan konfirmasi.",
+          "2FA akun tersebut langsung nonaktif sehingga login cukup dengan kata sandi. Pegawai mendapat notifikasi dan bisa mengaktifkan 2FA lagi dari Pengaturan Akun. Tindakan ini tercatat di Log Aktivitas sebagai **RESET_2FA**.",
+          { note: "Untuk pegawai dan HR, 2FA bersifat opsional dan tidak memakai kode pemulihan, jadi reset oleh Super Admin adalah satu-satunya jalan bila HP hilang." },
         ],
       },
       {
@@ -1500,6 +1900,43 @@ export const FAQ_TOPICS: FaqTopic[] = [
         q: "Koneksi database berstatus lambat atau gagal. Apa yang harus dilakukan?",
         a: [
           "Periksa apakah layanan database (MariaDB/MySQL) di server masih berjalan dan ruang disk server masih cukup. Disk yang penuh juga membuat aplikasi gagal menyimpan data.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "sa-fitur",
+    title: "Pengaturan Fitur",
+    description: "Menonaktifkan fitur pegawai sementara",
+    icon: "featureFlags",
+    audience: "superadmin",
+    link: { href: "/admin/monitoring-system/pengaturan-fitur", label: "Buka Pengaturan Fitur" },
+    items: [
+      {
+        q: "Bagaimana menonaktifkan fitur untuk sementara?",
+        a: [
+          {
+            steps: [
+              "Buka **Monitoring System → Pengaturan Fitur**, lalu klik **Nonaktifkan** pada fitur yang dimaksud.",
+              "Pilih status **Dalam Pengembangan** atau **Pemeliharaan**, dan isi keterangan untuk pegawai (opsional).",
+              "Pilih cara aktif kembali: **Manual** (boleh diberi perkiraan, mis. \"Januari 2027\") atau **Otomatis** pada tanggal dan jam tertentu (minimal 5 menit dari sekarang).",
+              "Centang **Umumkan ke pegawai saat aktif kembali** bila ingin pengumuman otomatis terbit begitu fitur aktif.",
+            ],
+          },
+        ],
+      },
+      {
+        q: "Apa yang dilihat pegawai saat fitur nonaktif?",
+        a: [
+          "Menu tetap tampil tetapi redup dengan ikon gembok. Saat dibuka, atau saat URL-nya diakses langsung, pegawai diarahkan ke halaman keterangan. Kartu terkait di dashboard ikut terkunci, dan pengiriman formulir ke fitur itu ditolak.",
+          "**HR Admin ikut terkunci** seperti pegawai lain. **Super Admin** tetap bisa membuka fitur untuk menguji, dan melihat pita kuning penanda di halamannya.",
+          "Perubahan berlaku paling lambat sekitar 10 detik. Data di fitur tersebut tidak berubah.",
+        ],
+      },
+      {
+        q: "Menu apa yang tidak bisa dinonaktifkan?",
+        a: [
+          "Menu inti: Dashboard, Profil Saya, Pengaturan Akun, Aktivitas Login, Pusat Bantuan, dan Laporkan Kendala. Proses latar belakang (sinkronisasi absensi, pengingat, penjadwal) tetap berjalan walau fiturnya nonaktif.",
         ],
       },
     ],

@@ -313,7 +313,7 @@ export function LoginForm() {
             <h2 className="text-lg font-semibold">Masukkan Kode OTP</h2>
             <p className="text-sm text-muted-foreground">
               {useRecoveryCode
-                ? "Masukkan salah satu kode pemulihan yang Anda simpan saat aktivasi 2FA."
+                ? "Masukkan salah satu kode pemulihan yang Anda simpan saat aktivasi 2FA (khusus akun Super Admin)."
                 : "Buka aplikasi authenticator Anda dan masukkan 6 digit kode yang tampil."}
             </p>
           </div>
@@ -357,6 +357,12 @@ export function LoginForm() {
             >
               {useRecoveryCode ? "Pakai kode authenticator" : "Tidak bisa akses authenticator?"}
             </button>
+            {useRecoveryCode ? (
+              <p className="-mt-2 text-xs text-muted-foreground">
+                Tidak punya kode pemulihan atau HP hilang? Hubungi Super Admin untuk me-reset 2FA
+                akun Anda.
+              </p>
+            ) : null}
 
             {modalError ? <p className="text-destructive text-sm">{modalError}</p> : null}
 

@@ -37,6 +37,8 @@ import { EmployeeIzinHistoryCard } from "@/components/employee-izin-history-card
 import { BirthdayTomorrowCard } from "@/components/birthday-tomorrow-card";
 import Link from "next/link";
 import { LiveClock } from "@/components/live-clock";
+import { FeatureLockOverlay } from "@/components/feature-lock-overlay";
+import { getFeatureLocksFor } from "@/lib/feature-flags";
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/);
@@ -59,6 +61,8 @@ function formatClockTime(date: Date) {
 export async function EmployeeDashboardContent() {
   const now = new Date();
   const session = await auth();
+  // Kartu milik fitur yang dinonaktifkan sementara tampil terkunci.
+  const featureLocks = await getFeatureLocksFor(session?.user);
   const employee = session?.user.employeeId
     ? await prisma.employee.findUnique({
         where: { id: session.user.employeeId },
@@ -157,7 +161,7 @@ export async function EmployeeDashboardContent() {
         </div>
       </div>
 
-      <AnnouncementPinnedCards userId={Number(session!.user.id)} />
+      {featureLocks["pengumuman"] ? null : <AnnouncementPinnedCards userId={Number(session!.user.id)} />}
 
       {/* Hero: kartu profil + absensi hari ini (2/3 lebar) dan ringkasan
           statistik bersusun (1/3 lebar); di mobile keduanya ditumpuk. */}
@@ -291,14 +295,17 @@ export async function EmployeeDashboardContent() {
           <Zap className="size-4" />
           Akses Cepat Izin
         </p>
-        <EmployeeIzinQuickAccess items={quickAccess} />
+        <FeatureLockOverlay lock={featureLocks["ajukan-izin"]}>
+          <EmployeeIzinQuickAccess items={quickAccess} />
+        </FeatureLockOverlay>
       </div>
 
       <BirthdayTomorrowCard birthdays={birthdayTomorrow} viewerEmployeeId={employee.id} />
 
       <div className="grid gap-4 sm:grid-cols-2">
         {employee.pinAttendance ? (
-          <Card>
+          <FeatureLockOverlay lock={featureLocks["absensi"]}>
+          <Card className="h-full">
             <CardHeader className="flex flex-row items-start justify-between gap-2">
               <div>
                 <CardTitle>Riwayat Absensi</CardTitle>
@@ -318,6 +325,7 @@ export async function EmployeeDashboardContent() {
               <EmployeeRecentAttendance rows={recentAttendance} />
             </CardContent>
           </Card>
+          </FeatureLockOverlay>
         ) : (
           <Card>
             <CardHeader>
@@ -330,7 +338,9 @@ export async function EmployeeDashboardContent() {
           </Card>
         )}
 
-        <EmployeeIzinHistoryCard employeeId={employee.id} />
+        <FeatureLockOverlay lock={featureLocks["riwayat-izin"]}>
+          <EmployeeIzinHistoryCard employeeId={employee.id} />
+        </FeatureLockOverlay>
       </div>
     </div>
   );

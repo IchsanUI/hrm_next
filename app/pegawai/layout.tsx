@@ -19,6 +19,7 @@ import {
   Car,
   ClipboardList,
   Megaphone,
+  FolderOpen,
 } from "lucide-react"
 
 import { auth } from "@/auth"
@@ -32,6 +33,9 @@ import { getPendingApprovalCount } from "@/lib/approval-queue"
 import { countUnreadAnnouncements } from "@/lib/announcement"
 import { getAccountingBadge, getClaimReviewerBadge } from "@/lib/health-claim"
 import { getVehicleReviewBadge } from "@/lib/vehicle-booking"
+import { getFeatureLocks } from "@/lib/feature-flags"
+import { applyFeatureLocks } from "@/lib/feature-registry"
+import { FeatureLockRibbon } from "@/components/feature-lock-ribbon"
 
 function buildEmployeeNavItems(
   pendingApprovalCount: number,
@@ -104,6 +108,12 @@ function buildEmployeeNavItems(
       label: "Slip Gaji",
       href: "/pegawai/slip-gaji",
       icon: <ReceiptText className="size-4 shrink-0" />,
+    },
+    {
+      type: "link",
+      label: "Dokumen Saya",
+      href: "/pegawai/dokumen-saya",
+      icon: <FolderOpen className="size-4 shrink-0" />,
     },
     {
       type: "link",
@@ -211,13 +221,17 @@ export default async function EmployeeLayout({
     getVehicleReviewBadge(session.user.employeeId),
     countUnreadAnnouncements(Number(session.user.id)),
   ])
+  // Fitur yang dinonaktifkan sementara: menu tetap tampil tapi terkunci.
+  // SuperAdmin lolos (untuk menguji) dan melihat pita peringatan di halamannya.
+  const allFeatureLocks = await getFeatureLocks()
+  const featureLocks = role === "SUPER_ADMIN" ? {} : allFeatureLocks
   // HR_ADMIN/SUPER_ADMIN yang lagi berada di halaman self-service (mis. isi
   // form Ajukan Izin, yang cuma ada satu implementasi di bawah /pegawai/*)
   // tetap melihat sidebar admin LENGKAP yang sama seperti di /admin — bukan
   // sidebar pegawai yang lebih sederhana. Tanpa ini, sidebar-nya kelihatan
   // "menyusut"/berubah-ubah tiap kali dia pindah antara /admin/* dan
   // /pegawai/*, padahal hak aksesnya tidak pernah berubah.
-  const navItems =
+  const baseNavItems =
     role === "SUPER_ADMIN" || role === "HR_ADMIN"
       ? buildAdminNavItems({
           role,
@@ -230,6 +244,7 @@ export default async function EmployeeLayout({
           announcementUnreadCount,
         })
       : buildEmployeeNavItems(pendingApprovalCount, claimReviewCount, claimPaymentCount, vehicleReviewCount, announcementUnreadCount)
+  const navItems = applyFeatureLocks(baseNavItems, featureLocks)
 
   return (
     <DashboardShell
@@ -244,7 +259,12 @@ export default async function EmployeeLayout({
           <AnnouncementGate />
         </>
       }
-      banner={<PwaInstallBanner />}
+      banner={
+        <>
+          {role === "SUPER_ADMIN" ? <FeatureLockRibbon locks={allFeatureLocks} /> : null}
+          <PwaInstallBanner />
+        </>
+      }
     >
       {children}
     </DashboardShell>

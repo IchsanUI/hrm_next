@@ -10,7 +10,7 @@ export default async function AdminPengaturanPage() {
   const session = await auth()
   const [user, pushSubscriptionCount] = session?.user.id
     ? await Promise.all([
-        prisma.user.findUnique({ where: { id: Number(session.user.id) }, select: { avatarUrl: true } }),
+        prisma.user.findUnique({ where: { id: Number(session.user.id) }, select: { avatarUrl: true, totpEnabledAt: true } }),
         prisma.pushSubscription.count({ where: { userId: Number(session.user.id) } }),
       ])
     : [null, 0]
@@ -33,9 +33,14 @@ export default async function AdminPengaturanPage() {
         currentUsername={session?.user.username ?? ""}
         currentAvatarUrl={user?.avatarUrl ?? null}
         extraCards={[
-          session?.user.role === "SUPER_ADMIN" ? (
-            <TwoFactorSettingsCard key="2fa" enabled={!!session.user.twoFactorEnabled} />
-          ) : null,
+          <TwoFactorSettingsCard
+            key="2fa"
+            enabled={!!user?.totpEnabledAt}
+            isSuperAdmin={session?.user.role === "SUPER_ADMIN"}
+            setupHref={
+              session?.user.role === "SUPER_ADMIN" ? "/admin/keamanan/2fa/setup" : "/admin/pengaturan/2fa"
+            }
+          />,
           <PushNotificationToggle key="push" initiallySubscribed={pushSubscriptionCount > 0} />,
         ]}
       />

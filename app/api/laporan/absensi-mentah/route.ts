@@ -5,6 +5,9 @@ import { logActivity } from "@/lib/activity-log"
 import { resolveMonthRange } from "@/lib/reports/attendance-kpi-report"
 import { buildAttendanceRawExportWorkbook } from "@/lib/reports/attendance-raw-export"
 
+// Data mentah per tap bisa besar — batasi rentang supaya file & query tetap wajar.
+const MAX_RANGE_MONTHS = 12
+
 export async function GET(request: Request) {
   const session = await auth()
   const role = session?.user.role
@@ -15,7 +18,22 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url)
   const bulan = url.searchParams.get("bulan")
-  const range = resolveMonthRange(bulan)
+  const startRange = resolveMonthRange(bulan)
+  const sampai = url.searchParams.get("sampai")
+  let range = startRange
+  if (sampai && sampai !== bulan) {
+    const endRange = resolveMonthRange(sampai)
+    const months =
+      (endRange.start.getFullYear() - startRange.start.getFullYear()) * 12 +
+      (endRange.start.getMonth() - startRange.start.getMonth())
+    if (months < 0) {
+      return NextResponse.json({ error: "Bulan akhir tidak boleh sebelum bulan awal." }, { status: 400 })
+    }
+    if (months >= MAX_RANGE_MONTHS) {
+      return NextResponse.json({ error: `Rentang maksimal ${MAX_RANGE_MONTHS} bulan.` }, { status: 400 })
+    }
+    range = { start: startRange.start, end: endRange.end, label: `${startRange.label} - ${endRange.label}` }
+  }
   const pegawaiIdRaw = url.searchParams.get("pegawaiId")
   const employeeId = pegawaiIdRaw ? Number(pegawaiIdRaw) : undefined
 
