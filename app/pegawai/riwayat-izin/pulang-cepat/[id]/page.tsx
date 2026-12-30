@@ -7,6 +7,7 @@ import {
   type EarlyLeaveDetailData,
 } from "@/components/early-leave-detail-content"
 import type { ApprovalStepRow } from "@/components/approval-timeline"
+import { formatClock, getEarlyLeaveFlags } from "@/lib/early-leave-flags"
 
 function formatDate(date: Date) {
   return date.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })
@@ -70,6 +71,9 @@ export default async function PegawaiEarlyLeaveDetailPage({
     lateSubmissionReason: request.lateSubmissionReason,
     approvedAt: request.approvedAt ? formatDateTime(request.approvedAt) : null,
     actionUnlockedAt: request.actionUnlockedAt ? formatDateTime(request.actionUnlockedAt) : null,
+    actualLeaveTime: request.actualLeaveAt ? formatClock(request.actualLeaveAt) : null,
+    actualLeaveLocation: request.actualLeaveLocation,
+    flags: getEarlyLeaveFlags(request),
     createdAt: formatDateTime(request.createdAt),
     steps,
   }

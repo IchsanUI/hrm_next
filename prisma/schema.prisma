@@ -1036,6 +1036,14 @@ model EarlyLeaveRequest {
   rejectionReason  String?          @db.Text
   actionUnlockedAt DateTime? // pegawai diperbolehkan pulang cepat sejak waktu ini
 
+  // Jam keluar SEBENARNYA — diisi otomatis dari tap mesin fingerprint saat
+  // sinkronisasi (lib/attendance/izin-auto-link.ts), tap pertama yang
+  // memenuhi syarat yang dipakai lalu tidak berubah lagi. Tanda "Pulang
+  // sebelum izin disetujui" / "Lebih awal dari rencana" TIDAK disimpan,
+  // dihitung saat ditampilkan (lib/early-leave-flags.ts).
+  actualLeaveAt       DateTime?
+  actualLeaveLocation String?   @db.VarChar(100) // nama mesin/lokasi tap, mis. "Pusat"
+
   // Diajukan setelah batas jam harian (lihat IzinTypeSetting.lateSubmissionMode).
   lateSubmitted        Boolean @default(false)
   lateSubmissionReason String? @db.Text
@@ -1102,7 +1110,11 @@ model LateArrivalRequest {
   rejectionReason String?           @db.Text
 
   arrivalConfirmedAt        DateTime?
-  arrivalConfirmedVia       String? // "manual" | "admin_override" | "attendance_scrape" (belum diimplementasikan)
+  // "manual" | "admin_override" | "attendance_scrape" — yang duluan mengisi
+  // yang menang. "attendance_scrape" = tap pertama hari itu dari mesin
+  // fingerprint (lib/attendance/izin-auto-link.ts); kalau sudah manual,
+  // tap mesin sesudahnya cuma tersimpan sebagai absen biasa.
+  arrivalConfirmedVia       String?
   arrivalLat                Float?
   arrivalLng                Float?
   arrivalLocationLabel      String? // mis. "Kantor Pusat" (di dalam radius) atau "45m dari Kantor Pusat" — data tambahan saja, tidak memblokir konfirmasi

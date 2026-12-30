@@ -74,6 +74,7 @@ export default async function AdminLateArrivalDetailPage({
       ? formatDateTime(request.arrivalConfirmedAt)
       : null,
     arrivalLocationLabel: request.arrivalLocationLabel,
+    arrivalConfirmedVia: request.arrivalConfirmedVia,
     arrivalConfirmedByAdmin: request.arrivalConfirmedByAdmin,
     arrivalConfirmedByAdminAt: request.arrivalConfirmedByAdminAt
       ? formatDateTime(request.arrivalConfirmedByAdminAt)

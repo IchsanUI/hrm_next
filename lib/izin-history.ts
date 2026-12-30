@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma"
+import { earlyLeaveSummary } from "@/lib/early-leave-flags"
 import type { IzinHistoryRow } from "@/components/riwayat-izin-content"
 import { DISPENSATION_CATEGORY_LABEL } from "@/lib/validations/dispensation"
 import { MISSED_ATTENDANCE_TYPE_LABEL } from "@/lib/validations/attendance-statement"
@@ -201,7 +202,7 @@ export async function getIzinHistoryRows(
         lateSubmitted: r.lateSubmitted,
         type: "Izin Pulang Cepat",
         date: formatDate(r.createdAt),
-        summary: `Pulang pukul ${r.plannedLeaveTime} — ${r.detail}`,
+        summary: earlyLeaveSummary(r),
         status: r.status,
         stepLabel: computeStepLabel(r.status, r.approvalSteps),
         pendingSecondaryStep: false,

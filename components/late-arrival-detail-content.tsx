@@ -31,6 +31,8 @@ export type LateArrivalDetailData = {
   lateSubmissionReason?: string | null
   arrivalConfirmedAt: string | null;
   arrivalLocationLabel: string | null;
+  // "manual" | "admin_override" | "attendance_scrape" (otomatis dari tap mesin)
+  arrivalConfirmedVia: string | null;
   // Cuma terisi kalau konfirmasi kedatangan dikoreksi manual oleh Super
   // Admin (lewat Monitoring Izin, bukan pegawai konfirmasi sendiri) — lihat
   // confirmArrivalAsAdminAction di server/actions/late-arrival.ts.
@@ -238,8 +240,9 @@ export function LateArrivalDetailContent({
                       />
                     </div>
                     <p className="mt-1 text-xs text-emerald-700/80 dark:text-emerald-400/80">
-                      Pencatatan sistem — tetap wajib absen fingerprint seperti
-                      biasa.
+                      {data.arrivalConfirmedVia === "attendance_scrape"
+                        ? "Tercatat otomatis dari tap mesin absensi."
+                        : "Pencatatan sistem — tetap wajib absen fingerprint seperti biasa."}
                     </p>
                   </div>
                 </div>

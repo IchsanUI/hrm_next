@@ -4,6 +4,7 @@ import { scrapeDevice, type AttendanceRecord } from "@/lib/attendance/scraper"
 import { computeAttendanceNote } from "@/lib/attendance/attendance-note"
 import { createNotification } from "@/lib/notifications"
 import { getAttendanceClosing } from "@/lib/greeting"
+import { linkAttendanceToIzin } from "@/lib/attendance/izin-auto-link"
 
 export type DeviceSyncResult = {
   deviceName: string
@@ -71,6 +72,14 @@ async function saveRecords(records: AttendanceRecord[], location: string, notify
     })),
     skipDuplicates: true,
   })
+
+  // Isi otomatis kedatangan Izin Terlambat & jam keluar Izin Pulang Cepat
+  // dari tap mesin. Gagal di sini tidak boleh menggagalkan sync absensinya.
+  try {
+    await linkAttendanceToIzin(records, notify)
+  } catch (e) {
+    console.error("[attendance-sync] gagal menghubungkan tap ke surat izin:", e)
+  }
 
   if (notify && newRecords.length > 0) {
     for (const r of newRecords) {

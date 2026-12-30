@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { CheckCircle2, ChevronLeft, Clock, FileText, User, XCircle } from "lucide-react"
+import { AlertTriangle, CheckCircle2, ChevronLeft, Clock, FileText, LogOut, User, XCircle } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
@@ -17,6 +17,11 @@ export type EarlyLeaveDetailData = {
   lateSubmissionReason?: string | null
   approvedAt: string | null
   actionUnlockedAt: string | null
+  // Jam keluar aktual dari tap mesin (otomatis saat sync) + tanda
+  // informasinya — lihat lib/early-leave-flags.ts.
+  actualLeaveTime: string | null
+  actualLeaveLocation: string | null
+  flags: string[]
   createdAt: string
   steps: ApprovalStepRow[]
 }
@@ -151,6 +156,39 @@ export function EarlyLeaveDetailContent({
                 <div className="border-l-2 border-destructive pl-3">
                   <p className="text-xs text-muted-foreground">Alasan Ditolak</p>
                   <p className="mt-0.5 text-sm">{data.rejectionReason}</p>
+                </div>
+              </CardContent>
+            ) : null}
+
+            {data.actualLeaveTime ? (
+              <CardContent className="border-t pt-4">
+                <div className="flex items-start gap-3 rounded-lg border p-3">
+                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                    <LogOut className="size-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">
+                      Jam keluar {data.actualLeaveTime}
+                      <span className="font-normal text-muted-foreground"> · rencana {data.plannedLeaveTime}</span>
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      Tercatat otomatis dari tap mesin absensi
+                      {data.actualLeaveLocation ? ` ${data.actualLeaveLocation}` : ""}.
+                    </p>
+                    {data.flags.length ? (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {data.flags.map((flag) => (
+                          <span
+                            key={flag}
+                            className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-500/15 dark:text-amber-300"
+                          >
+                            <AlertTriangle className="size-3" />
+                            {flag}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
               </CardContent>
             ) : null}

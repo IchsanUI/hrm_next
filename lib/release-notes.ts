@@ -6,6 +6,14 @@
 export type ReleaseNote = { title: string; points: string[] }
 
 export const RELEASE_NOTES: Record<string, ReleaseNote> = {
+  "1.14.0": {
+    title: "Izin Terlambat & Pulang Cepat tersambung otomatis dengan mesin absensi",
+    points: [
+      "**Izin Terlambat**: kedatangan kini terkonfirmasi otomatis begitu Anda tap di mesin absensi, tidak perlu lagi menekan tombol konfirmasi. Tombol konfirmasi tetap tersedia sebagai cadangan.",
+      "**Izin Pulang Cepat**: jam keluar Anda kini tercatat otomatis dari tap mesin absensi dan tampil di detail izin.",
+      "Izin Pulang Cepat diberi tanda **Pulang sebelum izin disetujui** atau **Lebih awal dari rencana** bila sesuai, sebagai informasi untuk Anda dan HR.",
+    ],
+  },
   "1.13.0": {
     title: "Pengumuman hari libur otomatis dan tampilan pengumuman penting",
     points: [

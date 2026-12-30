@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma"
+import { getEarlyLeaveFlags } from "@/lib/early-leave-flags"
 import { DISPENSATION_CATEGORY_LABEL } from "@/lib/validations/dispensation"
 import { computeMaternityLeaveBreakdown } from "@/lib/validations/maternity-leave"
 import { OFFICE_EXIT_CATEGORY_LABEL, type IzinMonitoringRow } from "@/lib/izin-monitoring"
@@ -397,10 +398,13 @@ export async function getIzinPrintDocuments(
         infoRows: [
           { label: "Keperluan", value: r.detail },
           { label: "Jam", value: r.plannedLeaveTime },
+          ...(r.actualLeaveAt
+            ? [{ label: "Jam Keluar Aktual", value: `${formatClockAmPm(r.actualLeaveAt)} (mesin absensi${r.actualLeaveLocation ? " " + r.actualLeaveLocation : ""})` }]
+            : []),
         ],
         approvalColumns: buildApprovalColumns(r.approvalSteps),
         applicantColumn: applicantColumnOf(r.employee),
-        noteWarning: null,
+        noteWarning: getEarlyLeaveFlags(r).length ? `Catatan: ${getEarlyLeaveFlags(r).join(", ")}.` : null,
         attachments: [],
       })
     }
@@ -428,7 +432,10 @@ export async function getIzinPrintDocuments(
           { label: "Alasan Terlambat", value: r.reason },
           {
             label: "Jam Konfirmasi",
-            value: r.arrivalConfirmedAt ? formatClockAmPm(r.arrivalConfirmedAt) : "Belum Dikonfirmasi",
+            value: r.arrivalConfirmedAt
+              ? formatClockAmPm(r.arrivalConfirmedAt) +
+                (r.arrivalConfirmedVia === "attendance_scrape" ? " (otomatis dari mesin absensi)" : "")
+              : "Belum Dikonfirmasi",
           },
         ],
         approvalColumns: buildApprovalColumns(r.approvalSteps),

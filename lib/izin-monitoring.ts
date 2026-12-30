@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma"
+import { earlyLeaveSummary } from "@/lib/early-leave-flags"
 import { DISPENSATION_CATEGORY_LABEL } from "@/lib/validations/dispensation"
 import { MISSED_ATTENDANCE_TYPE_LABEL } from "@/lib/validations/attendance-statement"
 import { IZIN_MONITORING_KIND_OPTIONS, type IzinMonitoringRow } from "@/lib/izin-monitoring-constants"
@@ -169,7 +170,7 @@ export async function getIzinMonitoringRows(filters: {
         ...employeeFields(r),
         date: formatDate(r.createdAt),
         requestedAt: r.createdAt,
-        summary: `Pulang pukul ${r.plannedLeaveTime} — ${r.detail}`,
+        summary: earlyLeaveSummary(r),
         status: r.status,
         pendingSecondaryStep: false,
       })
