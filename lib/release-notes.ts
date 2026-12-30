@@ -6,6 +6,13 @@
 export type ReleaseNote = { title: string; points: string[] }
 
 export const RELEASE_NOTES: Record<string, ReleaseNote> = {
+  "1.14.1": {
+    title: "Pencatatan jam keluar Izin Pulang Cepat lebih akurat",
+    points: [
+      "Jam keluar **Izin Pulang Cepat** kini tetap tercatat walaupun Anda pulang jauh lebih awal dari rencana, dan tap masuk pagi tidak lagi terbaca sebagai jam keluar.",
+      "Untuk pengajuan susulan (diajukan setelah pulang), jam keluar diambil dari tap mesin absensi saat Anda pulang.",
+    ],
+  },
   "1.14.0": {
     title: "Izin Terlambat & Pulang Cepat tersambung otomatis dengan mesin absensi",
     points: [

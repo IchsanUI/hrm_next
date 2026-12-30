@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma"
 import { createNotification } from "@/lib/notifications"
-import { formatClock, plannedMinutes, getEarlyLeaveFlags } from "@/lib/early-leave-flags"
+import { formatClock, getEarlyLeaveFlags } from "@/lib/early-leave-flags"
 
 // Menghubungkan tap mesin fingerprint ke surat izin di hari yang sama,
 // dipanggil dari lib/attendance/sync.ts setiap kali data mesin tersimpan
@@ -11,8 +11,8 @@ import { formatClock, plannedMinutes, getEarlyLeaveFlags } from "@/lib/early-lea
 //    kedatangan, walau lewat tengah hari). Siapa duluan yang menang: kalau
 //    pegawai/Admin sudah konfirmasi, tap mesin cuma tersimpan sebagai absen
 //    biasa dan izinnya TIDAK diubah.
-// 2. Izin Pulang Cepat — jam keluar aktual diisi dengan tap pertama yang
-//    memenuhi syarat (lihat pickLeaveTap), lalu tidak berubah lagi. Dicatat
+// 2. Izin Pulang Cepat — jam keluar aktual diisi dengan tap pertama SESUDAH
+//    SESI MASUK (lihat pickLeaveTap), lalu tidak berubah lagi. Dicatat
 //    walau izin belum di-ACC — tandanya dihitung di lib/early-leave-flags.ts.
 //
 // Aman dipanggil berulang (sync interval bisa tiap beberapa detik): yang
@@ -21,10 +21,10 @@ import { formatClock, plannedMinutes, getEarlyLeaveFlags } from "@/lib/early-lea
 
 type SyncedTap = { userPin: string; logTime: Date }
 
-// Tap sebelum jendela ini dianggap tap masuk pagi, bukan tap pulang —
-// pegawai yang mengajukan sebelum sampai kantor juga tap masuk SESUDAH
-// pengajuan dibuat, jadi "sesudah createdAt" saja tidak cukup.
-const LEAVE_WINDOW_BEFORE_PLAN_MINUTES = 120
+// "Sesi masuk" = tap pertama hari itu + tap dobel sampai sekian menit
+// sesudahnya. Tap di sesi ini SELALU dianggap tap masuk, tidak pernah
+// jam keluar — termasuk tap kedatangan Izin Terlambat.
+const ENTRY_SESSION_MINUTES = 60
 
 function startOfDay(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate())
@@ -40,17 +40,22 @@ function sameDay(a: Date, b: Date) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 }
 
+// `taps` = semua tap pegawai di hari pengajuan, urut naik.
+// - Tap sesi masuk dilewati. Konsekuensinya: pegawai yang lupa tap masuk
+//   dan cuma tap saat pulang TIDAK terisi otomatis (tap satu-satunya
+//   dianggap tap masuk) — jam keluarnya dibiarkan kosong, terlihat HR.
+// - Biasanya tap harus SESUDAH pengajuan dibuat. Pengecualian: pengajuan
+//   susulan (lateSubmitted) — pegawai sudah keburu pulang baru mengajukan,
+//   jadi tap sesudah sesi masuk dipakai walau terjadi sebelum pengajuan.
 function pickLeaveTap<T extends { logTime: Date }>(
   taps: T[],
-  request: { createdAt: Date; plannedLeaveTime: string }
+  request: { createdAt: Date; lateSubmitted: boolean }
 ): T | null {
-  const planned = plannedMinutes(request.plannedLeaveTime)
-  const windowStart = new Date(startOfDay(request.createdAt))
-  if (planned !== null) {
-    windowStart.setMinutes(Math.max(0, planned - LEAVE_WINDOW_BEFORE_PLAN_MINUTES))
-  }
-  const threshold = Math.max(windowStart.getTime(), request.createdAt.getTime())
-  return taps.find((t) => t.logTime.getTime() > threshold) ?? null
+  if (taps.length === 0) return null
+  const entrySessionEnd = taps[0].logTime.getTime() + ENTRY_SESSION_MINUTES * 60_000
+  const afterEntry = taps.filter((t) => t.logTime.getTime() > entrySessionEnd)
+  if (request.lateSubmitted) return afterEntry[0] ?? null
+  return afterEntry.find((t) => t.logTime.getTime() > request.createdAt.getTime()) ?? null
 }
 
 export async function linkAttendanceToIzin(records: SyncedTap[], notify: boolean) {
@@ -80,8 +85,9 @@ export async function linkAttendanceToIzin(records: SyncedTap[], notify: boolean
       where: {
         employeeId: { in: employeeIds },
         createdAt: { gte: rangeStart, lt: rangeEnd },
+        arrivalConfirmedAt: null,
       },
-      select: { id: true, publicId: true, employeeId: true, createdAt: true, arrivalConfirmedAt: true },
+      select: { id: true, publicId: true, employeeId: true, createdAt: true },
     }),
     prisma.earlyLeaveRequest.findMany({
       where: {
@@ -96,16 +102,11 @@ export async function linkAttendanceToIzin(records: SyncedTap[], notify: boolean
         createdAt: true,
         plannedLeaveTime: true,
         actionUnlockedAt: true,
+        lateSubmitted: true,
       },
     }),
   ])
-  const pendingLate = lateRequests.filter((r) => !r.arrivalConfirmedAt)
-  if (pendingLate.length === 0 && earlyRequests.length === 0) return
-
-  // Pegawai+hari yang punya Izin Terlambat (status apa pun) — tap pertama
-  // hari itu adalah kedatangan, jadi tidak boleh terbaca sebagai jam keluar
-  // Izin Pulang Cepat di hari yang sama.
-  const lateDays = new Set(lateRequests.map((r) => `${r.employeeId}|${startOfDay(r.createdAt).toDateString()}`))
+  if (lateRequests.length === 0 && earlyRequests.length === 0) return
 
   const employeeById = new Map(employees.map((e) => [e.id, e]))
 
@@ -128,7 +129,7 @@ export async function linkAttendanceToIzin(records: SyncedTap[], notify: boolean
 
   const touchedDays = new Set(records.map((r) => `${r.userPin}|${startOfDay(r.logTime).toDateString()}`))
 
-  for (const request of pendingLate) {
+  for (const request of lateRequests) {
     const employee = employeeById.get(request.employeeId)
     const pin = employee?.pinAttendance
     if (!employee || !pin || !touchedDays.has(`${pin}|${startOfDay(request.createdAt).toDateString()}`)) continue
@@ -164,10 +165,7 @@ export async function linkAttendanceToIzin(records: SyncedTap[], notify: boolean
     if (!employee || !pin || !touchedDays.has(`${pin}|${startOfDay(request.createdAt).toDateString()}`)) continue
 
     const taps = await tapsOf(pin, request.createdAt)
-    const candidates = lateDays.has(`${request.employeeId}|${startOfDay(request.createdAt).toDateString()}`)
-      ? taps.slice(1)
-      : taps
-    const tap = pickLeaveTap(candidates, request)
+    const tap = pickLeaveTap(taps, request)
     if (!tap) continue
 
     const result = await prisma.earlyLeaveRequest.updateMany({
