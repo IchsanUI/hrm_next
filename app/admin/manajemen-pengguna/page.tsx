@@ -17,6 +17,7 @@ export default async function ManajemenPenggunaPage() {
     include: {
       role: true,
       employee: { select: { fullName: true, employeeNumber: true } },
+      _count: { select: { passkeyCredentials: true } },
     },
     orderBy: { username: "asc" },
   })
@@ -77,6 +78,7 @@ export default async function ManajemenPenggunaPage() {
           failedLoginCount: failedLoginMap.get(u.id) ?? 0,
           isLocked: u.lockedAt !== null,
           twoFactorEnabled: u.totpEnabledAt !== null,
+          passkeyCount: u._count.passkeyCredentials,
           passwordStatus: computePasswordStatus(u, passwordPolicy),
         }))}
         currentUserId={Number(session.user.id)}

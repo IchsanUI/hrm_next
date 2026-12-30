@@ -13,6 +13,7 @@ import {
   unlockUserAction,
 } from "@/server/actions/user-management"
 import { adminResetTwoFactorAction } from "@/server/actions/two-factor"
+import { adminResetPasskeysAction } from "@/server/actions/passkey"
 import { SYSTEM_ACCOUNT_ROLES } from "@/lib/validations/user-management"
 import { formatRelativeTime } from "@/lib/relative-time"
 import { generateClientPassword } from "@/lib/generate-password"
@@ -53,6 +54,7 @@ type UserRow = {
   failedLoginCount: number
   isLocked: boolean
   twoFactorEnabled: boolean
+  passkeyCount: number
   passwordStatus: Pick<PasswordStatus, "state" | "daysLeft">
 }
 
@@ -394,6 +396,7 @@ export function UserManagementTable({
   const [resetPasswordRow, setResetPasswordRow] = useState<UserRow | null>(null)
   const [changeRoleRow, setChangeRoleRow] = useState<UserRow | null>(null)
   const [resetTwoFactorRow, setResetTwoFactorRow] = useState<UserRow | null>(null)
+  const [resetPasskeyRow, setResetPasskeyRow] = useState<UserRow | null>(null)
 
   function handleToggleActive(row: UserRow) {
     startTransition(async () => {
@@ -429,6 +432,18 @@ export function UserManagementTable({
       } else {
         toast.success(`2FA akun "${row.username}" berhasil di-reset.`)
         setResetTwoFactorRow(null)
+      }
+    })
+  }
+
+  function handleResetPasskeys(row: UserRow) {
+    startTransition(async () => {
+      const result = await adminResetPasskeysAction(row.id)
+      if ("error" in result) {
+        toast.error(result.error)
+      } else {
+        toast.success(`Passkey akun "${row.username}" berhasil di-reset.`)
+        setResetPasskeyRow(null)
       }
     })
   }
@@ -575,6 +590,16 @@ export function UserManagementTable({
                 Reset 2FA
               </Button>
             ) : null}
+            {row.original.passkeyCount > 0 ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={isPending}
+                onClick={() => setResetPasskeyRow(row.original)}
+              >
+                Reset Passkey ({row.original.passkeyCount})
+              </Button>
+            ) : null}
             {row.original.employeeId === null ? (
               <Button
                 size="sm"
@@ -644,6 +669,30 @@ export function UserManagementTable({
               onClick={() => resetTwoFactorRow && handleResetTwoFactor(resetTwoFactorRow)}
             >
               {isPending ? "Memproses..." : "Reset 2FA"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={resetPasskeyRow !== null} onOpenChange={(open) => !open && setResetPasskeyRow(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reset Passkey</DialogTitle>
+            <DialogDescription>
+              Semua passkey ({resetPasskeyRow?.passkeyCount}) akun &quot;{resetPasskeyRow?.username}&quot; akan
+              dihapus sehingga login hanya bisa dengan password. Lakukan bila perangkat pemilik akun hilang atau
+              berganti. Pengguna bisa mendaftarkan passkey baru dari Pengaturan Akun.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" disabled={isPending} onClick={() => setResetPasskeyRow(null)}>
+              Batal
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={isPending}
+              onClick={() => resetPasskeyRow && handleResetPasskeys(resetPasskeyRow)}
+            >
+              {isPending ? "Memproses..." : "Reset Passkey"}
             </Button>
           </DialogFooter>
         </DialogContent>

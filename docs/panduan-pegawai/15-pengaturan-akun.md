@@ -59,7 +59,36 @@ Pengaturan Akun dipakai untuk mengelola **cara Anda masuk** ke HRIS dan **perang
 
 > Kode berganti setiap 30 detik. Pastikan jam di HP Anda **otomatis** (sinkron jaringan) agar kode tidak ditolak.
 
-## 5. Notifikasi Push
+## 5. Passkey (Masuk Tanpa Password)
+Passkey membuat Anda bisa masuk HRIS **tanpa mengetik username dan password**. Cukup pakai **sidik jari, Face ID, atau PIN layar** HP/laptop Anda. Passkey **opsional** ⚙, dan password tetap bisa dipakai sebagai cadangan.
+
+**Cara mendaftarkan:**
+1. Di Pengaturan Akun, pada kartu **Passkey**, klik **Tambah Passkey**.
+2. Isi **Password Saat Ini**.
+3. Beri **Nama Passkey** agar mudah dikenali, misalnya *HP Android* atau *Laptop Kantor*.
+4. Klik **Lanjutkan**, lalu ikuti permintaan sidik jari, Face ID, atau PIN layar di perangkat Anda.
+5. Selesai. Passkey tampil di daftar beserta tanggal ditambahkan dan terakhir dipakai.
+
+**Cara masuk dengan passkey:**
+1. Di halaman login, klik **Masuk dengan Passkey**.
+2. Pilih akun Anda bila diminta, lalu verifikasi dengan sidik jari, Face ID, atau PIN layar.
+3. Anda langsung masuk. **Kode 2FA tidak diminta lagi**, karena passkey sudah setara dua lapis pengaman.
+
+> Belum ada passkey di komputer yang Anda pakai? Saat menekan **Masuk dengan Passkey**, pilih opsi memakai HP. Pindai **kode QR** yang tampil dengan HP yang sudah punya passkey. Bluetooth di komputer perlu menyala.
+
+**Perlu diketahui:**
+- Daftarkan passkey di **HP atau laptop pribadi**, bukan di komputer yang dipakai bergantian.
+- Satu akun boleh punya beberapa passkey, misalnya HP dan laptop. Maksimal 10.
+- Setiap kali passkey baru ditambahkan, Anda menerima **notifikasi**. Bila Anda tidak merasa menambahkannya, segera **hapus** passkey tersebut dan **ganti password**.
+- Bila password Anda sudah **kedaluwarsa**, Anda tetap diminta menggantinya walau masuk dengan passkey.
+- Tombol **Masuk dengan Passkey** tidak muncul bila fiturnya sedang dinonaktifkan Admin Sistem, atau browser Anda belum mendukung. Gunakan Chrome, Edge, atau Safari versi terbaru.
+- Passkey hanya berfungsi di alamat resmi HRIS. Bila HRIS dibuka lewat alamat lain, passkey tidak akan muncul.
+
+**Menghapus passkey:** klik ikon **tempat sampah** di samping passkey, lalu **Hapus**.
+
+**HP hilang atau ganti HP:** hapus passkey perangkat lama dari daftar. Bila tidak bisa login sama sekali, hubungi **Admin Sistem** untuk **reset passkey**. Setelah direset, Anda masuk dengan password dan bisa mendaftarkan passkey baru.
+
+## 6. Notifikasi Push
 Push membuat notifikasi HRIS tampil di HP/komputer **walau aplikasi sedang tidak dibuka**.
 1. Klik **Aktifkan Notifikasi Push**.
 2. Saat browser meminta izin, pilih **Izinkan/Allow**.
@@ -67,10 +96,10 @@ Push membuat notifikasi HRIS tampil di HP/komputer **walau aplikasi sedang tidak
 
 - Pengaturan ini berlaku **per perangkat**. Aktifkan di setiap HP/komputer yang Anda pakai.
 - Muncul *"Izin notifikasi ditolak"*? Aktifkan kembali lewat pengaturan situs di browser.
-- Muncul *"Browser ini tidak mendukung notifikasi push"*? Gunakan Chrome/Edge. Di iPhone, pasang dulu sebagai aplikasi (lihat bagian 6).
+- Muncul *"Browser ini tidak mendukung notifikasi push"*? Gunakan Chrome/Edge. Di iPhone, pasang dulu sebagai aplikasi (lihat bagian 7).
 - Muncul *"Fitur ini belum diaktifkan oleh admin sistem"*? Push belum tersedia di kantor Anda.
 
-## 6. Install Aplikasi (PWA)
+## 7. Install Aplikasi (PWA)
 HRIS bisa dipasang seperti aplikasi biasa: punya ikon di layar utama, terbuka tanpa bilah browser, dan bisa menerima notifikasi.
 
 | Perangkat | Cara |
@@ -81,5 +110,5 @@ HRIS bisa dipasang seperti aplikasi biasa: punya ikon di layar utama, terbuka ta
 
 Panduan langkah demi langkah juga tersedia langsung di bagian **Install Aplikasi (PWA)** di halaman Pengaturan Akun.
 
-## 7. Tema Terang/Gelap
+## 8. Tema Terang/Gelap
 Klik ikon **matahari/bulan** di pojok kanan atas. Ikon ini juga tersedia di halaman login. Pilihan tema tersimpan di perangkat Anda.

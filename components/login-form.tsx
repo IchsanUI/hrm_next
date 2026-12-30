@@ -1,10 +1,12 @@
 "use client"
 
-import { useActionState, useEffect, useRef, useState } from "react"
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react"
 import Script from "next/script"
-import { KeyRound } from "lucide-react"
+import { Fingerprint, KeyRound } from "lucide-react"
+import { browserSupportsWebAuthn, startAuthentication } from "@simplewebauthn/browser"
 
 import { loginAction } from "@/server/actions/auth"
+import { passkeyLoginAction, startPasskeyLoginAction } from "@/server/actions/passkey"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { PasswordInput } from "@/components/ui/password-input"
@@ -198,7 +200,67 @@ function OtpBoxes({
   )
 }
 
-export function LoginForm() {
+// Dukungan WebAuthn cuma bisa dicek di browser — di server dianggap tidak
+// didukung (tombol tidak dirender), lalu muncul begitu hidrasi selesai.
+const noopSubscribe = () => () => {}
+function usePasskeySupported() {
+  return useSyncExternalStore(noopSubscribe, browserSupportsWebAuthn, () => false)
+}
+
+// Tombol "Masuk dengan Passkey" — tanpa username/password: perangkat yang
+// menawarkan akun tersimpan, pegawai cukup sidik jari/Face ID/PIN layar.
+// Tidak lewat captcha Turnstile: tiap percobaan butuh tanda tangan kunci
+// privat dari perangkat, dan blokir IP tetap berlaku di server.
+function PasskeyLoginButton({ disabled }: { disabled?: boolean }) {
+  const supported = usePasskeySupported()
+  const [isPending, startTransition] = useTransition()
+  const [error, setError] = useState<string | null>(null)
+
+  if (!supported) return null
+
+  function handleClick() {
+    setError(null)
+    startTransition(async () => {
+      const start = await startPasskeyLoginAction()
+      if ("error" in start) {
+        setError(start.error)
+        return
+      }
+      let response
+      try {
+        response = await startAuthentication({ optionsJSON: start.options })
+      } catch (e) {
+        // NotAllowedError = dibatalkan pengguna / waktu habis / tidak ada
+        // passkey yang dipilih — bukan kesalahan sistem.
+        setError(
+          e instanceof Error && e.name === "NotAllowedError"
+            ? "Login dengan passkey dibatalkan."
+            : "Passkey tidak dapat digunakan di perangkat ini. Silakan masuk dengan password."
+        )
+        return
+      }
+      const result = await passkeyLoginAction(start.challengeId, response)
+      if (result?.error) setError(result.error)
+    })
+  }
+
+  return (
+    <div className="mt-4 grid gap-4">
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <span className="h-px flex-1 bg-border" />
+        atau
+        <span className="h-px flex-1 bg-border" />
+      </div>
+      <Button type="button" variant="outline" className="w-full" disabled={disabled || isPending} onClick={handleClick}>
+        <Fingerprint className="size-4" />
+        {isPending ? "Menunggu passkey..." : "Masuk dengan Passkey"}
+      </Button>
+      {error ? <p className="text-destructive text-sm">{error}</p> : null}
+    </div>
+  )
+}
+
+export function LoginForm({ passkeyEnabled = false }: { passkeyEnabled?: boolean }) {
   const [state, formAction, isPending] = useActionState(loginAction, undefined)
   // Controlled — username/password HARUS tetap terisi & ikut terkirim saat
   // modal kode 2FA submit, tanpa user mengetik ulang.
@@ -301,6 +363,7 @@ export function LoginForm() {
             {isPending && !twoFactorOpen ? "Memproses..." : humanVerified ? "Masuk" : "Menunggu verifikasi…"}
           </Button>
         </form>
+        {passkeyEnabled ? <PasskeyLoginButton disabled={isPending || twoFactorOpen} /> : null}
       </div>
       <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" />
 

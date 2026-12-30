@@ -6,6 +6,14 @@
 export type ReleaseNote = { title: string; points: string[] }
 
 export const RELEASE_NOTES: Record<string, ReleaseNote> = {
+  "1.16.0": {
+    title: "Masuk HRIS dengan Passkey",
+    points: [
+      "Kini Anda bisa masuk HRIS **tanpa mengetik password** — cukup sidik jari, Face ID, atau PIN layar HP/laptop lewat tombol **Masuk dengan Passkey** di halaman login.",
+      "Daftarkan passkey dari **Pengaturan Akun → Passkey**. Fitur ini opsional, dan password tetap bisa dipakai sebagai cadangan.",
+      "Panduan lengkapnya tersedia di Pusat Bantuan dan panduan pegawai bagian Pengaturan Akun.",
+    ],
+  },
   "1.15.0": {
     title: "Koreksi jam Izin Pulang Cepat oleh Admin",
     points: [

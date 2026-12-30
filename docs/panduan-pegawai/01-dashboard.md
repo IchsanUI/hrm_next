@@ -73,7 +73,7 @@ Muncul bila ada rekan yang berulang tahun besok, dengan pesan *"Jangan lupa ucap
 ## 2. Jendela yang Bisa Muncul Saat Membuka Aplikasi
 - **Pengumuman wajib baca:** jendela pengumuman yang harus dibaca lalu diklik **Saya sudah membaca**.
 - **Pita peringatan kata sandi:** muncul beberapa hari sebelum kata sandi kedaluwarsa ⚙. Segera ganti di [Pengaturan Akun](15-pengaturan-akun.md).
-- **Tawaran Install Aplikasi:** pasang HRIS di HP atau komputer. Lihat [Pengaturan Akun](15-pengaturan-akun.md#6-install-aplikasi-pwa).
+- **Tawaran Install Aplikasi:** pasang HRIS di HP atau komputer. Lihat [Pengaturan Akun](15-pengaturan-akun.md#7-install-aplikasi-pwa).
 
 ---
 

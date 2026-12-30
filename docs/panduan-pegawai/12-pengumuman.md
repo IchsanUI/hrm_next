@@ -52,4 +52,4 @@ Berisi semua notifikasi yang pernah Anda terima, misalnya:
 Ikon **lonceng** di pojok kanan atas menampilkan notifikasi terbaru tanpa perlu membuka menu ini.
 
 ## 4. Notifikasi di HP
-Aktifkan **Notifikasi Push** di [Pengaturan Akun](15-pengaturan-akun.md#5-notifikasi-push) agar notifikasi tampil di HP/komputer meski aplikasi sedang tidak dibuka.
+Aktifkan **Notifikasi Push** di [Pengaturan Akun](15-pengaturan-akun.md#6-notifikasi-push) agar notifikasi tampil di HP/komputer meski aplikasi sedang tidak dibuka.

@@ -68,6 +68,13 @@ export class TwoFactorInvalidError extends CredentialsSignin {
   code = "totp_invalid"
 }
 
+// Login passkey ditolak (fitur nonaktif, challenge kedaluwarsa, passkey
+// tidak dikenal/tidak valid) — pesannya aman ditampilkan apa adanya karena
+// passkey tidak membawa username yang diketik (tidak ada celah enumerasi).
+export class PasskeyLoginError extends CredentialsSignin {
+  code = "passkey_failed"
+}
+
 export function getClientIp(request: Request): string {
   const forwardedFor = request.headers.get("x-forwarded-for")
   if (forwardedFor) return forwardedFor.split(",")[0]!.trim()

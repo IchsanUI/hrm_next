@@ -8,6 +8,8 @@ import { getSessionPolicy } from "@/lib/session-policy"
 import { Breadcrumb } from "@/components/breadcrumb"
 import { PasswordPolicyForm } from "@/components/password-policy-form"
 import { SessionPolicyForm } from "@/components/session-policy-form"
+import { PasskeyPolicyCard } from "@/components/passkey-policy-card"
+import { getPasskeyRelyingParty, isPasskeyEnabled } from "@/lib/auth/passkey"
 import { PasswordStatusBadge } from "@/components/password-status-badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -38,7 +40,7 @@ export default async function KebijakanKeamananPage() {
   const session = await auth()
   if (session?.user.role !== "SUPER_ADMIN") redirect("/admin/dashboard")
 
-  const [policy, sessionPolicy, users] = await Promise.all([
+  const [policy, sessionPolicy, users, passkeyEnabled, passkeyOwners] = await Promise.all([
     getPasswordPolicy(),
     getSessionPolicy(),
     prisma.user.findMany({
@@ -53,6 +55,8 @@ export default async function KebijakanKeamananPage() {
       },
       orderBy: { username: "asc" },
     }),
+    isPasskeyEnabled(),
+    prisma.passkeyCredential.groupBy({ by: ["userId"] }),
   ])
 
   const rows = users.map((u) => ({ ...u, status: computePasswordStatus(u, policy) }))
@@ -81,7 +85,7 @@ export default async function KebijakanKeamananPage() {
         <div>
           <h1 className="text-xl font-semibold sm:text-2xl">Kebijakan Keamanan Akun</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            Logout otomatis, masa berlaku & riwayat password akun HRIS — PADK OJK 43/PADK.03/2025, Pengamanan Logic.
+            Logout otomatis, masa berlaku & riwayat password, dan passkey akun HRIS — PADK OJK 43/PADK.03/2025, Pengamanan Logic.
           </p>
         </div>
       </div>
@@ -91,6 +95,12 @@ export default async function KebijakanKeamananPage() {
           {/* key dari nilai tersimpan: form dipasang ulang setelah simpan, karena defaultValue input Base UI tidak boleh berubah. */}
           <SessionPolicyForm key={JSON.stringify(sessionPolicy)} defaults={sessionPolicy} />
           <PasswordPolicyForm key={JSON.stringify(passwordDefaults)} defaults={passwordDefaults} />
+          <PasskeyPolicyCard
+            key={String(passkeyEnabled)}
+            enabled={passkeyEnabled}
+            usersWithPasskey={passkeyOwners.length}
+            rpID={getPasskeyRelyingParty().rpID}
+          />
         </div>
 
         <Card className="gap-0 pb-0">

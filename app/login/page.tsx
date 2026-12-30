@@ -9,6 +9,7 @@ import { TimeOfDayWallpaper } from "@/components/time-of-day-wallpaper";
 import { APP_VERSION } from "@/lib/app-version";
 import { getSessionPolicy } from "@/lib/session-policy";
 import { getLoginAppearance } from "@/lib/login-appearance";
+import { isPasskeyEnabled } from "@/lib/auth/passkey";
 
 // Split-screen minimalis — panel foto (kiri di desktop, banner pendek di
 // atas pada mobile) + panel form. Di desktop foto ditaruh sebagai kartu
@@ -38,7 +39,11 @@ export default async function LoginPage({
 }) {
   await connection();
   const { reason } = await searchParams;
-  const [{ idleMinutes }, appearance] = await Promise.all([getSessionPolicy(), getLoginAppearance()]);
+  const [{ idleMinutes }, appearance, passkeyEnabled] = await Promise.all([
+    getSessionPolicy(),
+    getLoginAppearance(),
+    isPasskeyEnabled(),
+  ]);
 
   return (
     <main className="flex min-h-screen flex-col bg-background lg:flex-row lg:p-4">
@@ -160,7 +165,7 @@ export default async function LoginPage({
               </div>
             </div>
           ) : null}
-          <LoginForm />
+          <LoginForm passkeyEnabled={passkeyEnabled} />
           <p className="mt-6 text-center text-xs text-muted-foreground">
             Copyright &copy; 2025 EDP/IT Bank Gresik
             <span className="mx-1.5">&middot;</span>v{APP_VERSION}

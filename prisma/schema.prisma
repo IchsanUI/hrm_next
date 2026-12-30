@@ -98,10 +98,62 @@ model User {
   pushSubscriptions      PushSubscription[]
   backups                Backup[]
   totpRecoveryCodes      TotpRecoveryCode[]
+  passkeyCredentials     PasskeyCredential[]
   passwordHistory        PasswordHistory[]
   announcementRecipients AnnouncementRecipient[]
 
   @@map("users")
+}
+
+// ─── Passkey (WebAuthn) — login tanpa password ───────────────────────────
+// Satu baris = satu passkey (satu perangkat/pengelola kunci) milik pengguna.
+// Yang disimpan cuma KUNCI PUBLIK — kunci privat tidak pernah meninggalkan
+// perangkat pengguna. Login passkey = setara dua faktor (perangkat +
+// sidik jari/PIN layar), jadi tidak diminta kode 2FA lagi (lihat auth.ts).
+// Terikat domain (RP ID, lib/auth/passkey.ts) — ganti domain = daftar ulang.
+model PasskeyCredential {
+  id           Int       @id @default(autoincrement())
+  userId       Int
+  credentialId String    @unique @db.VarChar(512) // base64url, dari authenticator
+  publicKey    Bytes
+  counter      Int       @default(0) // sign counter — deteksi kunci hasil kloning
+  transports   String?   @db.VarChar(255) // dipisah koma, mis. "internal,hybrid"
+  deviceType   String    @db.VarChar(20) // "singleDevice" | "multiDevice" (tersinkron)
+  backedUp     Boolean   @default(false)
+  name         String    @db.VarChar(100) // label dari pengguna, mis. "HP Android"
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("passkey_credentials")
+}
+
+// Challenge WebAuthn sekali pakai (berlaku beberapa menit) — dihapus saat
+// dipakai, yang kedaluwarsa dibersihkan tiap ada challenge baru.
+model PasskeyChallenge {
+  id        String   @id @db.VarChar(64)
+  challenge String   @db.VarChar(255)
+  purpose   String   @db.VarChar(20) // "register" | "login"
+  userId    Int? // terisi untuk "register"
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+  @@map("passkey_challenges")
+}
+
+// Singleton (id = 1) — saklar fitur passkey oleh Super Admin (Kebijakan
+// Keamanan). Nonaktif = tombol login passkey disembunyikan & login passkey
+// ditolak, passkey yang sudah terdaftar tetap tersimpan.
+model PasskeySettings {
+  id              Int      @id @default(1)
+  enabled         Boolean  @default(false)
+  updatedAt       DateTime @updatedAt
+  updatedByUserId Int?
+
+  @@map("passkey_settings")
 }
 
 // Hash bcrypt password LAMA pengguna (tidak pernah password asli) — untuk

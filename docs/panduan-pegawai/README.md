@@ -26,7 +26,7 @@ Kumpulan panduan per menu untuk **pegawai**. Setiap file membahas satu menu di s
 | 12 | Pengumuman | [12-pengumuman.md](12-pengumuman.md) | Pengumuman kantor & notifikasi pribadi |
 | 13 | Pinjam Mobil | [13-pinjam-mobil.md](13-pinjam-mobil.md) | Booking mobil dinas |
 | 14 | Perpustakaan | [14-perpustakaan.md](14-perpustakaan.md) | Peraturan OJK, Peraturan Perusahaan, SOP, Surat Edaran |
-| 15 | Pengaturan Akun | [15-pengaturan-akun.md](15-pengaturan-akun.md) | Username, kata sandi, foto, 2FA, notifikasi push, install aplikasi |
+| 15 | Pengaturan Akun | [15-pengaturan-akun.md](15-pengaturan-akun.md) | Username, kata sandi, foto, 2FA, passkey, notifikasi push, install aplikasi |
 | 16 | Aktivitas Login | [16-aktivitas-login.md](16-aktivitas-login.md) | Riwayat login & lapor login mencurigakan |
 | 17 | Pusat Bantuan | [17-pusat-bantuan.md](17-pusat-bantuan.md) | Tanya-jawab per topik |
 | 18 | Laporkan Kendala | [18-laporkan-kendala.md](18-laporkan-kendala.md) | Melaporkan error atau masalah aplikasi |
@@ -57,6 +57,7 @@ Sebagian menu hanya muncul untuk pegawai tertentu. Contohnya Approval Center (pe
 - **Lupa kata sandi:** hubungi Admin Sistem. Reset mandiri belum tersedia.
 - **Logout otomatis** terjadi bila tidak ada aktivitas selama waktu tertentu (bawaan 15 menit ⚙). Sebelumnya muncul hitung mundur, dan Anda bisa klik **Tetap Masuk**.
 - **2FA (opsional)** menambah kode 6 digit dari aplikasi authenticator saat login. Lihat [Pengaturan Akun](15-pengaturan-akun.md#4-autentikasi-dua-faktor-2fa).
+- **Passkey (opsional)** membuat Anda bisa masuk tanpa password, cukup sidik jari, Face ID, atau PIN layar HP/laptop. Lihat [Pengaturan Akun](15-pengaturan-akun.md#5-passkey-masuk-tanpa-password).
 - **Tema terang/gelap** diubah lewat ikon matahari/bulan di kanan atas.
 - **Lonceng notifikasi** ada di kanan atas. Angka merah menandai notifikasi yang belum dibaca.
 

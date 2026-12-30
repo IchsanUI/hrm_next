@@ -66,7 +66,7 @@ export const FAQ_TOPICS: FaqTopic[] = [
   {
     id: "akun",
     title: "Akun & Login",
-    description: "Masuk, kata sandi, 2FA, dan akun terkunci",
+    description: "Masuk, kata sandi, 2FA, passkey, dan akun terkunci",
     icon: "account",
     audience: "pegawai",
     link: { href: "/pegawai/pengaturan", label: "Buka Pengaturan Akun" },
@@ -152,6 +152,22 @@ export const FAQ_TOPICS: FaqTopic[] = [
         a: [
           "Hubungi **Super Admin** untuk **me-reset 2FA** akun Anda. Setelah di-reset, login cukup dengan kata sandi seperti biasa, dan Anda mendapat notifikasi. Bila ingin, aktifkan lagi 2FA dari Pengaturan Akun memakai HP baru.",
           { note: "Ganti HP yang masih ada di tangan? Nonaktifkan 2FA dulu dari HP lama, lalu aktifkan ulang dengan HP baru, tanpa perlu menghubungi Super Admin." },
+        ],
+      },
+      {
+        q: "Apa itu passkey dan bagaimana cara memakainya?",
+        a: [
+          "**Passkey** membuat Anda bisa masuk **tanpa mengetik username dan kata sandi**. Cukup pakai **sidik jari, Face ID, atau PIN layar** HP/laptop Anda. Passkey bersifat **opsional**, dan kata sandi tetap bisa dipakai sebagai cadangan.",
+          {
+            steps: [
+              "Buka **Pengaturan Akun**, lalu klik **Tambah Passkey** pada kartu Passkey.",
+              "Isi kata sandi Anda saat ini dan beri nama passkey, mis. *HP Android*.",
+              "Klik **Lanjutkan**, lalu ikuti permintaan sidik jari, Face ID, atau PIN layar.",
+              "Lain kali, klik **Masuk dengan Passkey** di halaman login.",
+            ],
+          },
+          "Masuk dengan passkey **tidak meminta kode 2FA** lagi, karena passkey sudah setara dua lapis pengaman. Daftarkan di HP atau laptop pribadi, bukan komputer yang dipakai bergantian.",
+          { note: "Tombol Masuk dengan Passkey tidak muncul? Fitur ini mungkin sedang dinonaktifkan Admin Sistem, atau browser Anda belum mendukung. Gunakan Chrome, Edge, atau Safari versi terbaru. HP hilang? Hubungi Super Admin untuk me-reset passkey akun Anda." },
         ],
       },
       {
