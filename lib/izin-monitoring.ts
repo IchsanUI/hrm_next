@@ -173,6 +173,7 @@ export async function getIzinMonitoringRows(filters: {
         summary: earlyLeaveSummary(r),
         status: r.status,
         pendingSecondaryStep: false,
+        needsActualLeave: !r.actualLeaveAt && r.status !== "REJECTED",
       })
     ),
     ...lateArrivalRequests.map(

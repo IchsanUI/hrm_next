@@ -11,6 +11,7 @@ import { saveUploadedFile } from "@/lib/file-upload"
 import { resolveNearestLocationLabel } from "@/lib/geo"
 import { buildRequestPublicId } from "@/lib/request-public-id"
 import { canSelfConfirmArrival } from "@/lib/late-arrival-cutoff"
+import { canCorrectIzin } from "@/lib/izin-correction-access"
 import { getIzinTypeBlockReason, resolveLateSubmission } from "@/lib/izin-type-settings"
 import { findInvalidApproverIds } from "@/lib/approval-flow-guard"
 import {
@@ -449,7 +450,8 @@ export async function confirmArrivalAction(
 }
 
 // Override buat kasus pegawai lupa konfirmasi sampai lewat batas jam 11:00
-// (lihat canSelfConfirmArrival) — cuma Super Admin, dipanggil dari
+// (lihat canSelfConfirmArrival) — Super Admin, atau HR Admin yang punya
+// akses menu Monitoring Izin (lib/izin-correction-access.ts), dipanggil dari
 // Monitoring Izin. Beda dari confirmArrivalAction: tidak dibatasi waktu
 // sama sekali (justru dipakai SETELAH batas waktu lewat), tidak minta
 // lokasi (Super Admin bukan yang datang ke kantor). Jam kedatangan WAJIB
@@ -461,8 +463,8 @@ export async function confirmArrivalAsAdminAction(
   arrivalTime: string
 ): Promise<{ error?: string } | undefined> {
   const session = await auth()
-  if (session?.user.role !== "SUPER_ADMIN") {
-    return { error: "Hanya Super Admin yang bisa konfirmasi kedatangan secara manual." }
+  if (!session || !(await canCorrectIzin(session))) {
+    return { error: "Anda tidak punya akses untuk konfirmasi kedatangan secara manual." }
   }
 
   const match = /^(\d{2}):(\d{2})$/.exec(arrivalTime)

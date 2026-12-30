@@ -1,4 +1,5 @@
 import { auth } from "@/auth"
+import { canCorrectIzin } from "@/lib/izin-correction-access"
 import { Breadcrumb } from "@/components/breadcrumb"
 import { IzinMonitoringFilters } from "@/components/izin-monitoring-filters"
 import { IzinMonitoringTable } from "@/components/izin-monitoring-table"
@@ -60,7 +61,7 @@ export default async function MonitoringIzinPage({
       </p>
       <IzinMonitoringTable
         rows={rows}
-        isSuperAdmin={session?.user.role === "SUPER_ADMIN"}
+        canCorrect={await canCorrectIzin(session)}
         filters={
           <IzinMonitoringFilters
             key="izin-monitoring-filters"

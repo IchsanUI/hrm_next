@@ -399,12 +399,27 @@ export async function getIzinPrintDocuments(
           { label: "Keperluan", value: r.detail },
           { label: "Jam", value: r.plannedLeaveTime },
           ...(r.actualLeaveAt
-            ? [{ label: "Jam Keluar Aktual", value: `${formatClockAmPm(r.actualLeaveAt)} (mesin absensi${r.actualLeaveLocation ? " " + r.actualLeaveLocation : ""})` }]
+            ? [
+                {
+                  label: "Jam Keluar Aktual",
+                  value: r.actualLeaveByAdmin
+                    ? `${formatClockAmPm(r.actualLeaveAt)} (diisi manual)`
+                    : `${formatClockAmPm(r.actualLeaveAt)} (mesin absensi${r.actualLeaveLocation ? " " + r.actualLeaveLocation : ""})`,
+                },
+              ]
             : []),
         ],
         approvalColumns: buildApprovalColumns(r.approvalSteps),
         applicantColumn: applicantColumnOf(r.employee),
-        noteWarning: getEarlyLeaveFlags(r).length ? `Catatan: ${getEarlyLeaveFlags(r).join(", ")}.` : null,
+        noteWarning:
+          [
+            r.actualLeaveByAdmin && r.actualLeaveByAdminAt
+              ? `Jam keluar diisi manual oleh Admin ${r.actualLeaveByAdmin} pada ${formatDateTime(r.actualLeaveByAdminAt)} — bukan dari tap mesin absensi.`
+              : null,
+            getEarlyLeaveFlags(r).length ? `Catatan: ${getEarlyLeaveFlags(r).join(", ")}.` : null,
+          ]
+            .filter(Boolean)
+            .join(" ") || null,
         attachments: [],
       })
     }

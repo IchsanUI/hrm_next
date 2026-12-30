@@ -1043,6 +1043,11 @@ model EarlyLeaveRequest {
   // dihitung saat ditampilkan (lib/early-leave-flags.ts).
   actualLeaveAt       DateTime?
   actualLeaveLocation String?   @db.VarChar(100) // nama mesin/lokasi tap, mis. "Pusat"
+  // Cuma terisi kalau jam keluar diisi manual lewat Monitoring Izin (mesin
+  // gagal mengisi: lupa tap, PIN belum dipetakan, dst.) — jejak audit SIAPA
+  // & KAPAN, sama polanya dengan LateArrivalRequest.arrivalConfirmedByAdmin.
+  actualLeaveByAdmin   String?
+  actualLeaveByAdminAt DateTime?
 
   // Diajukan setelah batas jam harian (lihat IzinTypeSetting.lateSubmissionMode).
   lateSubmitted        Boolean @default(false)

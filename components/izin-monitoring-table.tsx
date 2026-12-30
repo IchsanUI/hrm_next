@@ -7,6 +7,7 @@ import { toast } from "sonner"
 
 import type { IzinMonitoringRow } from "@/lib/izin-monitoring-constants"
 import { confirmArrivalAsAdminAction } from "@/server/actions/late-arrival"
+import { setActualLeaveAsAdminAction } from "@/server/actions/early-leave"
 import { izinStatusLabel, izinStatusVariant } from "@/components/riwayat-izin-content"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -42,11 +43,13 @@ function isPrintable(row: IzinMonitoringRow) {
 export function IzinMonitoringTable({
   rows,
   filters,
-  isSuperAdmin = false,
+  canCorrect = false,
 }: {
   rows: IzinMonitoringRow[]
   filters: ReactNode
-  isSuperAdmin?: boolean
+  // Super Admin, atau HR Admin dengan akses menu Monitoring Izin — lihat
+  // lib/izin-correction-access.ts.
+  canCorrect?: boolean
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [confirmingRow, setConfirmingRow] = useState<IzinMonitoringRow | null>(null)
@@ -80,19 +83,28 @@ export function IzinMonitoringTable({
     window.location.href = `/api/laporan/izin-print?items=${encodeURIComponent(items)}`
   }
 
+  const isLeaveCorrection = confirmingRow?.kind === "pulang_cepat"
+
   function handleConfirmArrival() {
     if (!confirmingRow) return
+    const leave = confirmingRow.kind === "pulang_cepat"
     if (!arrivalTime) {
-      toast.error("Isi jam kedatangan (dari mesin absen) terlebih dahulu.")
+      toast.error(`Isi jam ${leave ? "keluar" : "kedatangan"} (dari mesin absen) terlebih dahulu.`)
       return
     }
     const target = confirmingRow
     startConfirmTransition(async () => {
-      const result = await confirmArrivalAsAdminAction(target.id, arrivalTime)
+      const result = leave
+        ? await setActualLeaveAsAdminAction(target.id, arrivalTime)
+        : await confirmArrivalAsAdminAction(target.id, arrivalTime)
       if (result?.error) {
         toast.error(result.error)
       } else {
-        toast.success(`Kedatangan "${target.employeeName}" berhasil dikonfirmasi.`)
+        toast.success(
+          leave
+            ? `Jam keluar "${target.employeeName}" berhasil diisi.`
+            : `Kedatangan "${target.employeeName}" berhasil dikonfirmasi.`
+        )
       }
       setConfirmingRow(null)
       setArrivalTime("")
@@ -203,7 +215,23 @@ export function IzinMonitoringTable({
         header: "Aksi",
         cell: ({ row }) => {
           const canManualConfirm =
-            isSuperAdmin && row.original.kind === "terlambat" && row.original.pendingSecondaryStep
+            canCorrect && row.original.kind === "terlambat" && row.original.pendingSecondaryStep
+          const canFillLeave = canCorrect && row.original.kind === "pulang_cepat" && row.original.needsActualLeave
+          if (canFillLeave) {
+            return (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setArrivalTime("")
+                  setConfirmingRow(row.original)
+                }}
+              >
+                <ShieldCheck className="size-3.5" />
+                Isi Jam Keluar
+              </Button>
+            )
+          }
           if (!canManualConfirm) {
             return <span className="text-sm text-muted-foreground">-</span>
           }
@@ -224,7 +252,7 @@ export function IzinMonitoringTable({
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selected, allSelected, rows, printableRows, isSuperAdmin]
+    [selected, allSelected, rows, printableRows, canCorrect]
   )
 
   return (
@@ -263,15 +291,29 @@ export function IzinMonitoringTable({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Konfirmasi kedatangan secara manual?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {isLeaveCorrection ? "Isi jam keluar secara manual?" : "Konfirmasi kedatangan secara manual?"}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Kedatangan &quot;{confirmingRow?.employeeName}&quot; akan ditandai sudah
-              dikonfirmasi atas nama Super Admin — dipakai kalau pegawai lupa konfirmasi
-              sendiri sebelum batas waktu (11:00). Tindakan ini tercatat di Log Aktivitas.
+              {isLeaveCorrection ? (
+                <>
+                  Jam keluar izin pulang cepat &quot;{confirmingRow?.employeeName}&quot; akan diisi atas
+                  nama Anda — dipakai kalau mesin absensi tidak mengisinya otomatis (lupa tap, PIN
+                  belum dipetakan, mesin mati). Jam yang sudah terisi tidak bisa diubah. Tindakan
+                  ini tercatat di Log Aktivitas.
+                </>
+              ) : (
+                <>
+                  Kedatangan &quot;{confirmingRow?.employeeName}&quot; akan ditandai sudah
+                  dikonfirmasi atas nama Anda — dipakai kalau pegawai lupa konfirmasi sendiri
+                  sebelum batas waktu (11:00) dan mesin absensi tidak mengisinya. Tindakan ini
+                  tercatat di Log Aktivitas.
+                </>
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="grid gap-1.5">
-            <Label htmlFor="arrival-time">Jam Kedatangan</Label>
+            <Label htmlFor="arrival-time">{isLeaveCorrection ? "Jam Keluar" : "Jam Kedatangan"}</Label>
             <Input
               id="arrival-time"
               type="time"
@@ -286,7 +328,7 @@ export function IzinMonitoringTable({
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isConfirming}>Batal</AlertDialogCancel>
             <AlertDialogAction disabled={isConfirming} onClick={handleConfirmArrival}>
-              {isConfirming ? "Mengonfirmasi..." : "Konfirmasi"}
+              {isConfirming ? "Menyimpan..." : isLeaveCorrection ? "Simpan" : "Konfirmasi"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

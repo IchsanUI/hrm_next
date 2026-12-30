@@ -21,6 +21,9 @@ export type EarlyLeaveDetailData = {
   // informasinya — lihat lib/early-leave-flags.ts.
   actualLeaveTime: string | null
   actualLeaveLocation: string | null
+  // Terisi kalau jam keluar diisi manual lewat Monitoring Izin.
+  actualLeaveByAdmin: string | null
+  actualLeaveByAdminAt: string | null
   flags: string[]
   createdAt: string
   steps: ApprovalStepRow[]
@@ -172,8 +175,17 @@ export function EarlyLeaveDetailContent({
                       <span className="font-normal text-muted-foreground"> · rencana {data.plannedLeaveTime}</span>
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      Tercatat otomatis dari tap mesin absensi
-                      {data.actualLeaveLocation ? ` ${data.actualLeaveLocation}` : ""}.
+                      {data.actualLeaveByAdmin ? (
+                        <>
+                          Diisi manual oleh Admin <span className="font-medium">{data.actualLeaveByAdmin}</span> pada{" "}
+                          {data.actualLeaveByAdminAt} — bukan dari tap mesin absensi.
+                        </>
+                      ) : (
+                        <>
+                          Tercatat otomatis dari tap mesin absensi
+                          {data.actualLeaveLocation ? ` ${data.actualLeaveLocation}` : ""}.
+                        </>
+                      )}
                     </p>
                     {data.flags.length ? (
                       <div className="mt-2 flex flex-wrap gap-1.5">

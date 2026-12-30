@@ -11,6 +11,7 @@ import { buildRequestPublicId } from "@/lib/request-public-id"
 import { getIzinTypeBlockReason, resolveLateSubmission } from "@/lib/izin-type-settings"
 import { currentTimeHHmm, isPlannedTimeInPast } from "@/lib/planned-time"
 import { findInvalidApproverIds } from "@/lib/approval-flow-guard"
+import { canCorrectIzin } from "@/lib/izin-correction-access"
 import {
   earlyLeaveRequestSchema,
   earlyLeaveRejectionSchema,
@@ -439,4 +440,65 @@ export async function deleteEarlyLeaveRequestAction(requestId: number) {
   })
 
   revalidateEarlyLeavePaths()
+}
+
+// Isi jam keluar aktual secara manual lewat Monitoring Izin — dipakai kalau
+// mesin gagal mengisinya otomatis (lupa tap, PIN belum dipetakan, mesin
+// mati). Sama polanya dengan confirmArrivalAsAdminAction di Izin Terlambat:
+// cuma untuk jam yang MASIH KOSONG (yang duluan mengisi yang menang, jam
+// yang sudah ada tidak bisa diubah), jamnya diketik dari data mesin/bukti,
+// tanggalnya ikut hari pengajuan.
+export async function setActualLeaveAsAdminAction(
+  requestId: number,
+  leaveTime: string
+): Promise<{ error?: string } | undefined> {
+  const session = await auth()
+  if (!session || !(await canCorrectIzin(session))) {
+    return { error: "Anda tidak punya akses untuk mengisi jam keluar secara manual." }
+  }
+
+  const match = /^(\d{2}):(\d{2})$/.exec(leaveTime)
+  const hours = match ? Number(match[1]) : NaN
+  const minutes = match ? Number(match[2]) : NaN
+  if (!match || hours > 23 || minutes > 59) {
+    return { error: "Jam keluar tidak valid." }
+  }
+
+  const request = await prisma.earlyLeaveRequest.findUnique({
+    where: { id: requestId },
+    include: { employee: { select: { fullName: true } } },
+  })
+  if (!request) {
+    return { error: "Pengajuan tidak ditemukan." }
+  }
+
+  const actualLeaveAt = new Date(request.createdAt)
+  actualLeaveAt.setHours(hours, minutes, 0, 0)
+
+  // Bersyarat actualLeaveAt: null — kalau mesin keburu mengisi di antara
+  // dialog dibuka dan tombol ditekan, isian manual ini tidak menimpanya.
+  const result = await prisma.earlyLeaveRequest.updateMany({
+    where: { id: requestId, actualLeaveAt: null },
+    data: {
+      actualLeaveAt,
+      actualLeaveLocation: null,
+      actualLeaveByAdmin: session.user.username,
+      actualLeaveByAdminAt: new Date(),
+    },
+  })
+  if (result.count === 0) {
+    return { error: "Jam keluar sudah terisi sebelumnya." }
+  }
+
+  await logActivity({
+    userId: Number(session.user.id),
+    username: session.user.username,
+    action: "UPDATE",
+    entityType: "EarlyLeaveRequest",
+    description: `${session.user.username} mengisi jam keluar secara manual (atas nama "${request.employee.fullName}", jam ${leaveTime}) untuk izin pulang cepat (${requestId}).`,
+  })
+
+  revalidatePath("/admin/izin/monitoring")
+  revalidateEarlyLeavePaths()
+  return undefined
 }

@@ -73,6 +73,8 @@ export default async function PegawaiEarlyLeaveDetailPage({
     actionUnlockedAt: request.actionUnlockedAt ? formatDateTime(request.actionUnlockedAt) : null,
     actualLeaveTime: request.actualLeaveAt ? formatClock(request.actualLeaveAt) : null,
     actualLeaveLocation: request.actualLeaveLocation,
+    actualLeaveByAdmin: request.actualLeaveByAdmin,
+    actualLeaveByAdminAt: request.actualLeaveByAdminAt ? formatDateTime(request.actualLeaveByAdminAt) : null,
     flags: getEarlyLeaveFlags(request),
     createdAt: formatDateTime(request.createdAt),
     steps,

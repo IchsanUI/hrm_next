@@ -37,6 +37,9 @@ export type IzinHistoryRow = {
   // pegawai — Lembur (Tahap 2/laporan hasil) & Terlambat (konfirmasi
   // kedatangan). Lihat izinStatusLabel/izinStatusVariant.
   pendingSecondaryStep: boolean
+  // Izin Pulang Cepat yang jam keluar aktualnya belum terisi (mesin gagal
+  // mengisi) — memunculkan tombol "Isi Jam Keluar" di Monitoring Izin.
+  needsActualLeave?: boolean
 }
 
 export const STATUS_LABEL: Record<IzinHistoryRow["status"], string> = {
@@ -109,6 +112,9 @@ export type IzinMonitoringRow = {
   // buat nampilin status "Menunggu ..." alih-alih "Disetujui", dan buat
   // nge-block pengajuan ini dari fitur cetak PDF sampai step keduanya beres.
   pendingSecondaryStep: boolean
+  // Izin Pulang Cepat yang jam keluar aktualnya belum terisi (mesin gagal
+  // mengisi) — memunculkan tombol "Isi Jam Keluar" di Monitoring Izin.
+  needsActualLeave?: boolean
 }
 
 // Opsi buat dropdown filter "Jenis Izin" — value-nya sama persis dengan
