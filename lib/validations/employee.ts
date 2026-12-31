@@ -15,7 +15,18 @@ export const employeeFormSchema = z.object({
   // Opsional — diisi admin kalau pegawai akan/sudah resign. Dipakai payroll
   // buat rekonsiliasi akhir tahun/resign (PP 58/2023 & Pasal 17), lihat
   // server/actions/payroll-period.ts.
-  resignDate: z.string().optional().or(z.literal("")),
+  // Tolak tanggal tidak masuk akal (mis. "0001-01-01" sisa impor data lama) —
+  // tanggal resign setahun "1" membuat pegawai aktif dianggap sudah keluar
+  // sehingga hilang dari Dashboard Absensi, laporan kehadiran, dan pengingat.
+  resignDate: z
+    .string()
+    .refine((v) => {
+      if (!v) return true
+      const year = Number(v.slice(0, 4))
+      return /^\d{4}-\d{2}-\d{2}$/.test(v) && year >= 1900 && year <= 2100
+    }, "Tanggal resign tidak valid. Kosongkan jika pegawai belum resign.")
+    .optional()
+    .or(z.literal("")),
   departmentId: z.coerce.number().int().positive("Bagian wajib dipilih"),
   positionId: z.coerce.number().int().positive("Jabatan wajib dipilih"),
   workLocationId: z.coerce.number().int().positive("Lokasi kerja wajib dipilih"),

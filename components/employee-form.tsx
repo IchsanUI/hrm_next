@@ -181,6 +181,7 @@ export function EmployeeForm({
   const isCreate = mode === "create"
 
   const formRef = useRef<HTMLFormElement>(null)
+  const resignDateRef = useRef<HTMLInputElement>(null)
   const [employeeNumber, setEmployeeNumber] = useState(defaults?.employeeNumber ?? "")
   const [isGeneratingNumber, startGenerateTransition] = useTransition()
   const [fullName, setFullName] = useState((defaults?.fullName ?? "").toUpperCase())
@@ -323,12 +324,26 @@ export function EmployeeForm({
               error={fieldError("resignDate")}
               hint="Isi lebih awal kalau sudah tahu tanggalnya (mis. masih masa notice, pegawai tetap aktif seperti biasa) — periode payroll yang mengandung tanggal ini otomatis direkonsiliasi pakai tarif progresif Pasal 17 (bukan TER lagi), sesuai PP 58/2023. Tanggal ini otomatis terisi lagi saat pegawai dinonaktifkan lewat tombol Hapus di Data Pegawai."
             >
-              <Input
-                id="resignDate"
-                name="resignDate"
-                type="date"
-                defaultValue={defaults?.resignDate}
-              />
+              <div className="flex gap-2">
+                <Input
+                  ref={resignDateRef}
+                  id="resignDate"
+                  name="resignDate"
+                  type="date"
+                  defaultValue={defaults?.resignDate}
+                />
+                {/* Kolom tanggal browser sulit dikosongkan (harus hapus per
+                    bagian hari/bulan/tahun) — tombol ini mengosongkan sekaligus. */}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    if (resignDateRef.current) resignDateRef.current.value = ""
+                  }}
+                >
+                  Kosongkan
+                </Button>
+              </div>
             </Field>
           ) : null}
           <Field label="Bagian" name="departmentId" error={fieldError("departmentId")} required>

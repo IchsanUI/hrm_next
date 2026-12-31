@@ -23,6 +23,8 @@ export type DayRecord = {
   earlyMinutes: number
   checkIn: Date | null
   checkOut: Date | null
+  checkInLocation: string | null
+  checkOutLocation: string | null
   leaveLabel: string | null
 }
 
@@ -204,6 +206,8 @@ export async function buildAttendanceMatrix(start: Date, end: Date, options: { d
             early && shift && summary.checkOut ? shiftMinutes(shift.checkOutTime) - minutesOfDay(summary.checkOut) : 0,
           checkIn: summary.checkIn,
           checkOut: summary.checkOut,
+          checkInLocation: summary.checkInLocation,
+          checkOutLocation: summary.checkOutLocation,
           leaveLabel: null,
         })
         continue
@@ -217,6 +221,8 @@ export async function buildAttendanceMatrix(start: Date, end: Date, options: { d
         earlyMinutes: 0,
         checkIn: null,
         checkOut: null,
+        checkInLocation: null,
+        checkOutLocation: null,
         leaveLabel: leave ?? null,
       })
     }

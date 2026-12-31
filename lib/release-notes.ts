@@ -6,6 +6,15 @@
 export type ReleaseNote = { title: string; points: string[] }
 
 export const RELEASE_NOTES: Record<string, ReleaseNote> = {
+  "1.18.1": {
+    title: "Laporan Kehadiran Harian & perbaikan data kehadiran",
+    points: [
+      "Laporan baru **Kehadiran Harian (Semua Tanggal)** di menu Laporan: satu baris per pegawai per tanggal, termasuk hari tanpa absen, lengkap dengan status Hadir, Tidak Hadir, Izin, Libur, atau Tidak tap pulang.",
+      "Laporan **Rekap Kehadiran** kini menampilkan jumlah Hari Kerja, Izin, dan Tidak Hadir.",
+      "Perbaikan: pegawai dengan tanggal resign tidak valid kini kembali terhitung di Dashboard Absensi dan laporan kehadiran. Kolom tanggal resign di form pegawai juga punya tombol **Kosongkan**.",
+      "Daftar Komponen Gaji bawaan tersedia otomatis pada instalasi baru.",
+    ],
+  },
   "1.18.0": {
     title: "Pengingat absen masuk & pulang",
     points: [

@@ -72,7 +72,16 @@ const SURAT_KEHADIRAN: SuratReportOption[] = [
     label: "Rekap Kehadiran (Data Absensi Tersimpan)",
     downloadPath: "/api/laporan/rekap-kehadiran",
     formatDescription:
-      "Satu baris per pegawai (Nama, Bagian, Jabatan), berisi rekap Hadir (Hari), Terlambat (Jumlah & Total Menit), dan Pulang Cepat (Jumlah & Total Menit) selama sebulan — bukan daftar tap mentah per hari. Diambil dari data absensi yang sudah tersinkron ke sistem, bukan live langsung dari mesin.",
+      "Satu baris per pegawai (Nama, Bagian, Jabatan), berisi rekap Hari Kerja, Hadir (Hari), Izin (Hari), Tidak Hadir (Hari), Terlambat (Jumlah & Total Menit), dan Pulang Cepat (Jumlah & Total Menit) selama sebulan — bukan daftar tap mentah per hari. Diambil dari data absensi yang sudah tersinkron ke sistem, bukan live langsung dari mesin.",
+  },
+  {
+    key: "kehadiran-harian",
+    label: "Kehadiran Harian (Semua Tanggal)",
+    downloadPath: "/api/laporan/kehadiran-harian",
+    formatDescription:
+      "Satu baris per pegawai per tanggal, TERMASUK hari tanpa tap (No, PIN, Nama, Bagian, Tanggal, Hari, Jam & Lokasi Masuk/Pulang, Status, Keterangan). Status: Hadir, Tidak tap pulang, Tidak Hadir (hari kerja tanpa tap & tanpa izin disetujui), Izin, Libur, atau Bukan hari kerja; pengajuan yang belum disetujui dicatat di Keterangan. Dilengkapi sheet Ringkasan per pegawai beserta daftar tanggal tidak hadir.",
+    withEmployeeFilter: true,
+    withMonthRange: true,
   },
   {
     key: "absensi-mentah",
