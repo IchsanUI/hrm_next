@@ -7,10 +7,15 @@ const GREETING_POOLS: { maxHour: number; labels: string[] }[] = [
   // Pagi (05:00–10:59)
   {
     maxHour: 11,
-    labels: ["Semangat Pagi,", "Selamat Pagi,", "Pagi yang Cerah,"],
+    labels: [
+      "Semangat Pagi,",
+      "Selamat Pagi,",
+      "Pagi yang Cerah,",
+      "Aku Kembali,",
+    ],
   },
   // Siang (11:00–14:59)
-  { maxHour: 15, labels: ["Selamat Siang,", "Semangat Siang,", "Halo,"] },
+  { maxHour: 15, labels: ["Selamat Siang,", "Hai,", "Halo,", "Olla,"] },
   // Sore (15:00–17:59)
   { maxHour: 18, labels: ["Selamat Sore,", "Semangat Sore,", "Halo,"] },
   // Malam (18:00–23:59)
@@ -85,10 +90,7 @@ const ATTENDANCE_CLOSING_POOLS: { maxHour: number; lines: string[] }[] = [
     maxHour: 24,
     lines: [
       "Terima kasih untuk hari ini. Selamat beristirahat.",
-      "Terima kasih. Hati-hati di jalan, sampai jumpa besok.",
-      "Terima kasih atas usahanya hari ini. Waktunya recharge.",
-      "Terima kasih. Besok hari baru, malam ini istirahat dulu.",
-      "Terima kasih. Semoga istirahat malam ini nyenyak.",
+      "Terima kasih. Hati-hati di jalan.",
       "Matur nuwun. Saiki wayahe ngaso, sesuk disambung maneh.",
       "Tuku wedang jahe anget, diombe bengi karo konco, matur nuwun wis semangat, saiki ngaso ben awak lego.",
     ],
