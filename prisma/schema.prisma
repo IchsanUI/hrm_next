@@ -768,6 +768,7 @@ model Employee {
   teamFeedLikes                    TeamFeedLike[]
   teamFeedCommentLikes             TeamFeedCommentLike[]
   hrLetters                        HrLetter[]
+  attendanceReminders              AttendanceReminder[]
 
   @@map("employees")
 }
@@ -1093,8 +1094,8 @@ model EarlyLeaveRequest {
   // memenuhi syarat yang dipakai lalu tidak berubah lagi. Tanda "Pulang
   // sebelum izin disetujui" / "Lebih awal dari rencana" TIDAK disimpan,
   // dihitung saat ditampilkan (lib/early-leave-flags.ts).
-  actualLeaveAt       DateTime?
-  actualLeaveLocation String?   @db.VarChar(100) // nama mesin/lokasi tap, mis. "Pusat"
+  actualLeaveAt        DateTime?
+  actualLeaveLocation  String?   @db.VarChar(100) // nama mesin/lokasi tap, mis. "Pusat"
   // Cuma terisi kalau jam keluar diisi manual lewat Monitoring Izin (mesin
   // gagal mengisi: lupa tap, PIN belum dipetakan, dst.) — jejak audit SIAPA
   // & KAPAN, sama polanya dengan LateArrivalRequest.arrivalConfirmedByAdmin.
@@ -2030,7 +2031,7 @@ model IzinSettings {
   // server/actions/izin-settings.ts) — beda dari pengaturan Izin lain di
   // halaman yang sama yang juga boleh HR_ADMIN dengan akses "approval.pengaturan",
   // karena mematikan ini berefek ke SEMUA pengajuan lembur organisasi.
-  overtimeAutoRejectEnabled Boolean @default(true)
+  overtimeAutoRejectEnabled Boolean                @default(true)
   // Batas waktu auto-reject: 24 jam berjalan sejak diajukan (perilaku lama,
   // default) atau akhir hari pengajuan (23:59 WIB hari itu). Lihat
   // lib/overtime-auto-reject.ts.
@@ -2092,13 +2093,18 @@ model ApprovalFlowStep {
 
 // Daftar mesin fingerprint yang dikonfigurasi lewat menu Pengaturan Absensi.
 model AttendanceDevice {
-  id        Int      @id @default(autoincrement())
-  name      String   @unique // nama lokasi, mis. "Pusat", "Bungah", "Menganti"
-  ip        String
-  loginUser String
-  loginPass String
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
+  id           Int       @id @default(autoincrement())
+  name         String    @unique // nama lokasi, mis. "Pusat", "Bungah", "Menganti"
+  ip           String
+  loginUser    String
+  loginPass    String
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  // Terakhir kali data mesin ini berhasil diambil (manual maupun otomatis).
+  // Dipakai pengingat absen: pengingat hanya dikirim kalau SEMUA mesin aktif
+  // sudah tersinkron sesudah jam pengingatnya, supaya mesin offline tidak
+  // memicu pengingat palsu massal.
+  lastSyncedAt DateTime?
 
   @@map("attendance_devices")
 }
@@ -2154,7 +2160,38 @@ model AttendanceSettings {
   // cuma jalan di jam-jam yang ditentukan, bukan terus-menerus.
   scheduledTimes String?
 
+  // Pengingat absen (lib/attendance/attendance-reminder.ts) — notifikasi
+  // pribadi ke pegawai yang belum tap masuk N menit setelah jam masuk
+  // shift-nya, atau sudah tap masuk tapi belum tap pulang N menit setelah
+  // jam pulang shift-nya. Bawaan mati.
+  checkInReminderEnabled       Boolean @default(false)
+  checkInReminderGraceMinutes  Int     @default(15)
+  checkOutReminderEnabled      Boolean @default(false)
+  checkOutReminderGraceMinutes Int     @default(30)
+
   @@map("attendance_settings")
+}
+
+enum AttendanceReminderType {
+  CHECK_IN
+  CHECK_OUT
+}
+
+// Jejak pengingat absen yang sudah terkirim — unik per pegawai/tanggal/jenis,
+// jadi tiap pengingat paling banyak SEKALI sehari walau penjadwal (tiap
+// menit) atau server berjalan ganda. Baris dibuat SEBELUM notifikasi dikirim
+// (klaim atomik lewat unique constraint).
+model AttendanceReminder {
+  id         Int                    @id @default(autoincrement())
+  employeeId Int
+  date       DateTime               @db.Date
+  type       AttendanceReminderType
+  createdAt  DateTime               @default(now())
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, date, type])
+  @@map("attendance_reminders")
 }
 
 // ══════════════════════════════════════════════════════

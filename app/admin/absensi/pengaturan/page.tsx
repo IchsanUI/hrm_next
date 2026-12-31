@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { AttendanceDeviceTable } from "@/components/attendance-device-table"
 import { DeviceTimeSyncCard } from "@/components/device-time-sync-card"
 import { AttendanceSettingsForm } from "@/components/attendance-settings-form"
+import { AttendanceReminderSettingsCard } from "@/components/attendance-reminder-settings-card"
 
 export default async function PengaturanAbsensiPage() {
   const [devices, settings] = await Promise.all([
@@ -41,7 +42,7 @@ export default async function PengaturanAbsensiPage() {
           <CardDescription>
             Server otomatis mengambil data absensi dari semua mesin aktif tiap interval yang
             diatur di bawah. Begitu ada data baru, pegawai bersangkutan otomatis dapat push
-            notification "Absen Berhasil". Tombol &quot;Ambil Data Mesin&quot; di halaman Data
+            notification &quot;Absen Berhasil&quot;. Tombol &quot;Ambil Data Mesin&quot; di halaman Data
             Absensi tetap bisa dipakai kapan saja buat ambil data manual (tanpa notifikasi).
             Perubahan berlaku di siklus berikutnya, tanpa perlu restart server.
           </CardDescription>
@@ -54,6 +55,15 @@ export default async function PengaturanAbsensiPage() {
           />
         </CardContent>
       </Card>
+
+      <AttendanceReminderSettingsCard
+        initial={{
+          checkInEnabled: settings?.checkInReminderEnabled ?? false,
+          checkInGraceMinutes: settings?.checkInReminderGraceMinutes ?? 15,
+          checkOutEnabled: settings?.checkOutReminderEnabled ?? false,
+          checkOutGraceMinutes: settings?.checkOutReminderGraceMinutes ?? 30,
+        }}
+      />
     </div>
   )
 }

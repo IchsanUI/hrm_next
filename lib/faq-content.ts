@@ -1144,6 +1144,20 @@ export const FAQ_TOPICS: FaqTopic[] = [
         ],
       },
       {
+        q: "Bagaimana cara kerja Pengingat Absen?",
+        a: [
+          "Atur di **Pengaturan Absensi → Pengingat Absen**. Bawaannya mati. Ada dua pengingat yang bisa dinyalakan terpisah, dikirim sebagai notifikasi pribadi (lonceng dan push) ke pegawai yang bersangkutan saja:",
+          {
+            list: [
+              "**Absen masuk**: pegawai belum tap sama sekali, dikirim sekian menit setelah jam masuk shift-nya (bawaan 15 menit).",
+              "**Absen pulang**: pegawai sudah tap masuk tapi belum tap pulang, dikirim sekian menit setelah jam pulang shift-nya (bawaan 30 menit).",
+            ],
+          },
+          "Pengingat tidak dikirim di hari libur atau bukan hari kerja shift pegawai, saat pegawai sedang izin/cuti (termasuk yang masih diproses), sudah mengajukan Izin Terlambat (pengingat masuk), atau sudah mengajukan Izin Lembur/Pulang Cepat (pengingat pulang). Tiap pengingat paling banyak sekali sehari.",
+          { note: "Pengingat hanya dikirim setelah SEMUA mesin aktif berhasil tersinkron sesudah jam pengingat. Jika ada mesin yang offline, pengingat ditunda (paling lama 2 jam, setelah itu dilewati untuk hari itu) supaya pegawai tidak menerima pengingat yang keliru." },
+        ],
+      },
+      {
         q: "Bagaimana data dari mesin fingerprint masuk ke sistem?",
         a: [
           "Server mengambil data dari semua mesin aktif secara **otomatis** sesuai **Interval Polling** di Pengaturan Absensi. Untuk mengambil saat itu juga, klik **Ambil Data Mesin** di halaman Data Absensi.",

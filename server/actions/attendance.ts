@@ -9,6 +9,7 @@ import { attendanceDeviceSchema } from "@/lib/validations/master-data"
 import { syncDeviceTime, testDeviceConnection } from "@/lib/attendance/scraper"
 import { syncAllDevices, type DeviceSyncResult } from "@/lib/attendance/sync"
 import { parseScheduledTimes } from "@/lib/attendance/auto-sync-scheduler"
+import { ATTENDANCE_REMINDER_GRACE_LIMITS } from "@/lib/attendance/attendance-reminder-constants"
 
 export type AttendanceFormState = { error?: string; success?: boolean } | undefined
 
@@ -222,4 +223,41 @@ export async function syncAttendanceAction(
   )
   revalidatePath("/admin/absensi/data")
   return { results }
+}
+
+// Pengingat absen masuk/pulang (lib/attendance/attendance-reminder.ts).
+// Super Admin, atau HR Admin dengan akses menu Pengaturan Absensi.
+export async function updateAttendanceReminderSettingsAction(input: {
+  checkInEnabled: boolean
+  checkInGraceMinutes: number
+  checkOutEnabled: boolean
+  checkOutGraceMinutes: number
+}): Promise<AttendanceFormState> {
+  const session = await auth()
+  const user = session?.user
+  const allowed =
+    user?.role === "SUPER_ADMIN" || (user?.role === "HR_ADMIN" && user.menuAccess.includes("absensi.pengaturan"))
+  if (!allowed) return { error: "Anda tidak punya akses mengubah pengaturan ini." }
+
+  const { min, max } = ATTENDANCE_REMINDER_GRACE_LIMITS
+  for (const value of [input.checkInGraceMinutes, input.checkOutGraceMinutes]) {
+    if (!Number.isInteger(value) || value < min || value > max) {
+      return { error: `Toleransi harus bilangan bulat ${min}–${max} menit.` }
+    }
+  }
+  const data = {
+    checkInReminderEnabled: input.checkInEnabled,
+    checkInReminderGraceMinutes: input.checkInGraceMinutes,
+    checkOutReminderEnabled: input.checkOutEnabled,
+    checkOutReminderGraceMinutes: input.checkOutGraceMinutes,
+  }
+  await prisma.attendanceSettings.upsert({ where: { id: 1 }, create: { id: 1, ...data }, update: data })
+  const describe = (on: boolean, minutes: number, label: string) =>
+    on ? `${label} aktif (${minutes} menit setelah jam ${label === "absen masuk" ? "masuk" : "pulang"})` : `${label} mati`
+  await logAttendance(
+    "UPDATE",
+    `Mengubah pengingat absen: ${describe(input.checkInEnabled, input.checkInGraceMinutes, "absen masuk")}, ${describe(input.checkOutEnabled, input.checkOutGraceMinutes, "absen pulang")}.`
+  )
+  revalidatePath("/admin/absensi/pengaturan")
+  return { success: true }
 }

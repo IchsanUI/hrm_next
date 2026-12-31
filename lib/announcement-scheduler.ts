@@ -2,6 +2,7 @@ import { ensureReleaseNoteDraft } from "@/lib/announcement-release"
 import { runScheduledAnnouncements } from "@/lib/announcement-publish"
 import { activateDueFeatures } from "@/lib/feature-activation"
 import { runHolidayAnnouncements } from "@/lib/holiday-announcement"
+import { runAttendanceReminders } from "@/lib/attendance/attendance-reminder"
 
 // Penjadwal Pengumuman: tiap menit menerbitkan pengumuman TERJADWAL yang
 // waktunya tiba, mengaktifkan fitur yang dijadwalkan aktif kembali
@@ -28,6 +29,14 @@ async function tick() {
     await ensureReleaseNoteDraft()
   } catch (err) {
     console.error("Penjadwal pengumuman gagal:", err)
+  }
+  // Pengingat absen masuk/pulang (lib/attendance/attendance-reminder.ts) —
+  // ikut detak tiap menit ini, dipisah try/catch-nya supaya gagal di sini
+  // tidak menghentikan penerbitan pengumuman (dan sebaliknya).
+  try {
+    await runAttendanceReminders()
+  } catch (err) {
+    console.error("Pengingat absen gagal:", err)
   } finally {
     isRunning = false
   }

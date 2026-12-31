@@ -121,6 +121,10 @@ export async function syncDevice(
       edate
     )
     const saved = await saveRecords(records, device.name, notify)
+    // Penanda "data mesin ini terbaru" untuk pengingat absen — best-effort.
+    await prisma.attendanceDevice
+      .updateMany({ where: { name: device.name }, data: { lastSyncedAt: new Date() } })
+      .catch(() => {})
     return { deviceName: device.name, saved, error: null, uidsFound, rawLineCount, trace, sampleLines }
   } catch (e) {
     return {

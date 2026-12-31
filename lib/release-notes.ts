@@ -6,6 +6,14 @@
 export type ReleaseNote = { title: string; points: string[] }
 
 export const RELEASE_NOTES: Record<string, ReleaseNote> = {
+  "1.18.0": {
+    title: "Pengingat absen masuk & pulang",
+    points: [
+      "HRIS kini dapat mengirim **pengingat pribadi** bila absen masuk Anda belum tercatat beberapa saat setelah jam masuk, atau absen pulang belum tercatat setelah jam pulang, sesuai jam kerja masing-masing.",
+      "Pengingat tidak dikirim saat hari libur, saat Anda sedang izin/cuti, atau bila Anda sudah mengajukan Izin Terlambat, Izin Lembur, atau Izin Pulang Cepat. Jika menerima pengingat padahal sudah absen, abaikan saja.",
+      "Pesan penutup notifikasi **Absen Berhasil** kini punya lebih banyak variasi, termasuk parikan khas Gresik.",
+    ],
+  },
   "1.17.0": {
     title: "Dashboard Izin, pratinjau surat, dan perbaikan lainnya",
     points: [
