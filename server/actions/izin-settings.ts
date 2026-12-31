@@ -5,8 +5,10 @@ import path from "path"
 
 import { revalidatePath } from "next/cache"
 import sharp from "sharp"
+import type { OvertimeAutoRejectMode } from "@prisma/client"
 
 import { auth } from "@/auth"
+import { OVERTIME_AUTO_REJECT_MODE_LABEL } from "@/lib/overtime-auto-reject-mode"
 import { prisma } from "@/lib/prisma"
 import { logActivity } from "@/lib/activity-log"
 
@@ -104,7 +106,37 @@ export async function setOvertimeAutoRejectEnabledAction(
     username: session.user.username,
     action: "UPDATE",
     entityType: "IzinSettings",
-    description: `${session.user.username} ${enabled ? "mengaktifkan" : "menonaktifkan"} auto-reject Izin Lembur 24 jam.`,
+    description: `${session.user.username} ${enabled ? "mengaktifkan" : "menonaktifkan"} auto-reject Izin Lembur.`,
+  })
+
+  revalidatePath(PATH)
+  return { success: true }
+}
+
+// Batas waktu auto-reject — sama seperti saklarnya, khusus SUPER_ADMIN.
+export async function setOvertimeAutoRejectModeAction(
+  mode: OvertimeAutoRejectMode
+): Promise<OvertimeAutoRejectToggleState> {
+  const session = await auth()
+  if (!session?.user || session.user.role !== "SUPER_ADMIN") {
+    return { error: "Hanya Super Admin yang boleh mengubah pengaturan ini." }
+  }
+  if (mode !== "WITHIN_24_HOURS" && mode !== "END_OF_DAY") {
+    return { error: "Pilihan batas waktu tidak valid." }
+  }
+
+  await prisma.izinSettings.upsert({
+    where: { id: 1 },
+    update: { overtimeAutoRejectMode: mode },
+    create: { id: 1, overtimeAutoRejectMode: mode },
+  })
+
+  await logActivity({
+    userId: Number(session.user.id),
+    username: session.user.username,
+    action: "UPDATE",
+    entityType: "IzinSettings",
+    description: `${session.user.username} mengubah batas waktu auto-reject Izin Lembur menjadi "${OVERTIME_AUTO_REJECT_MODE_LABEL[mode]}".`,
   })
 
   revalidatePath(PATH)

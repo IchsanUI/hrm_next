@@ -368,7 +368,7 @@ export const FAQ_TOPICS: FaqTopic[] = [
               "Setelah lembur selesai, lengkapi laporan hasil lembur (boleh dengan foto).",
             ],
           },
-          { note: "Bila fitur auto-tolak diaktifkan, rencana lembur yang tidak diproses Atasan Langsung/Kepala Bagian dalam 24 jam sejak diajukan otomatis ditolak, termasuk saat akhir pekan." },
+          { note: "Bila fitur auto-tolak diaktifkan, rencana lembur yang tidak diproses Atasan Langsung/Kepala Bagian sampai batas waktunya otomatis ditolak, termasuk saat akhir pekan. Batas waktunya diatur Super Admin: 24 jam sejak diajukan, atau akhir hari pengajuan (pukul 23.59)." },
         ],
       },
       {
@@ -1173,6 +1173,21 @@ export const FAQ_TOPICS: FaqTopic[] = [
     link: { href: "/admin/alur-approval", label: "Buka Alur Approval" },
     items: [
       {
+        q: "Bagaimana melihat siapa yang paling sering lembur, izin terlambat, atau izin tidak masuk?",
+        a: [
+          "Buka **Izin → Dashboard Izin**. Pilih bulan dan bagian di kanan atas. Yang ditampilkan:",
+          {
+            list: [
+              "**Ringkasan bulan**: total pengajuan, izin lembur dan jam aktualnya, izin terlambat, hari tidak masuk, pulang cepat/keluar kantor, dan pengajuan lewat batas waktu.",
+              "**Peringkat pegawai**: paling sering lembur, izin terlambat, izin tidak masuk (sakit, cuti tahunan, dispensasi, cuti di luar tanggungan), pulang cepat, meninggalkan kantor, dan lupa absen.",
+              "**Komposisi** per jenis izin dan per bagian, serta pegawai yang sering mengajukan lewat batas waktu.",
+              "**Tren 12 bulan** untuk lembur, izin terlambat, dan hari tidak masuk.",
+            ],
+          },
+          { note: "Pengajuan yang ditolak tidak dihitung. Dashboard ini menghitung pengajuan izin; untuk keterlambatan dan ketidakhadiran menurut tap mesin, lihat Dashboard Absensi." },
+        ],
+      },
+      {
         q: "Bagaimana cara mengatur siapa yang menyetujui tiap jenis izin?",
         a: [
           "Di **Alur Approval**, susun urutan tahap per jenis izin. Perubahan berlaku tanpa mengubah kode. Tipe approver yang bisa dipakai:",
@@ -1212,7 +1227,7 @@ export const FAQ_TOPICS: FaqTopic[] = [
                 ["Batas per Bulan", "Membatasi jumlah pengajuan sebulan"],
                 ["Mengurangi Tunjangan Kehadiran", "Menentukan pengaruh izin ke payroll"],
                 ["Kop Surat Izin", "Banner di atas PDF cetak surat izin"],
-                ["Auto-Tolak Lembur 24 Jam", "Saklar on/off (khusus Super Admin)"],
+                ["Auto-Tolak Lembur", "Saklar on/off dan batas waktu: 24 jam sejak diajukan atau akhir hari pengajuan (khusus Super Admin)"],
               ],
             },
           },

@@ -2,13 +2,14 @@
 
 import { useMemo, useState, useTransition, type ReactNode } from "react"
 import type { ColumnDef } from "@tanstack/react-table"
-import { Printer, ShieldCheck } from "lucide-react"
+import { FileText, Printer, ShieldCheck } from "lucide-react"
 import { toast } from "sonner"
 
 import type { IzinMonitoringRow } from "@/lib/izin-monitoring-constants"
 import { confirmArrivalAsAdminAction } from "@/server/actions/late-arrival"
 import { setActualLeaveAsAdminAction } from "@/server/actions/early-leave"
 import { izinStatusLabel, izinStatusVariant } from "@/components/riwayat-izin-content"
+import { IzinLetterPreviewDialog, type LetterPreviewTarget } from "@/components/izin-letter-preview-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -40,6 +41,26 @@ function isPrintable(row: IzinMonitoringRow) {
   return !row.pendingSecondaryStep
 }
 
+// Jenis izin yang punya format surat cetak (lihat lib/izin-print.ts) —
+// Absen Diluar Kantor & Tidak Absen belum punya, jadi tanpa tombol Lihat Surat.
+const LETTER_KINDS = new Set<IzinMonitoringRow["kind"]>([
+  "lembur",
+  "meninggalkan_kantor",
+  "pulang_cepat",
+  "terlambat",
+  "sakit",
+  "cuti",
+  "cuti_bersalin",
+  "cuti_khusus",
+  "dispensasi",
+  "cuti_besar",
+  "cuti_diluar_tanggungan",
+])
+
+function letterPreviewUrl(row: IzinMonitoringRow) {
+  return `/api/laporan/izin-print?preview=1&items=${encodeURIComponent(`${row.kind}:${row.publicId}`)}`
+}
+
 export function IzinMonitoringTable({
   rows,
   filters,
@@ -52,6 +73,7 @@ export function IzinMonitoringTable({
   canCorrect?: boolean
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [previewTarget, setPreviewTarget] = useState<LetterPreviewTarget | null>(null)
   const [confirmingRow, setConfirmingRow] = useState<IzinMonitoringRow | null>(null)
   const [arrivalTime, setArrivalTime] = useState("")
   const [isConfirming, startConfirmTransition] = useTransition()
@@ -217,8 +239,25 @@ export function IzinMonitoringTable({
           const canManualConfirm =
             canCorrect && row.original.kind === "terlambat" && row.original.pendingSecondaryStep
           const canFillLeave = canCorrect && row.original.kind === "pulang_cepat" && row.original.needsActualLeave
-          if (canFillLeave) {
-            return (
+          const preview = LETTER_KINDS.has(row.original.kind) ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              title="Lihat surat dalam format cetak (hanya lihat)"
+              onClick={() =>
+                setPreviewTarget({
+                  url: letterPreviewUrl(row.original),
+                  title: row.original.type,
+                  subtitle: `${row.original.employeeName} · ${row.original.date} · ${izinStatusLabel(row.original.kind, row.original.status, row.original.pendingSecondaryStep)}`,
+                })
+              }
+            >
+              <FileText className="size-3.5" />
+              Lihat Surat
+            </Button>
+          ) : null
+          const correction =
+            canFillLeave || canManualConfirm ? (
               <Button
                 size="sm"
                 variant="outline"
@@ -228,25 +267,17 @@ export function IzinMonitoringTable({
                 }}
               >
                 <ShieldCheck className="size-3.5" />
-                Isi Jam Keluar
+                {canFillLeave ? "Isi Jam Keluar" : "Konfirmasi"}
               </Button>
-            )
-          }
-          if (!canManualConfirm) {
+            ) : null
+          if (!correction && !LETTER_KINDS.has(row.original.kind)) {
             return <span className="text-sm text-muted-foreground">-</span>
           }
           return (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setArrivalTime("")
-                setConfirmingRow(row.original)
-              }}
-            >
-              <ShieldCheck className="size-3.5" />
-              Konfirmasi
-            </Button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {preview}
+              {correction}
+            </div>
           )
         },
       },
@@ -257,6 +288,7 @@ export function IzinMonitoringTable({
 
   return (
     <div className="grid gap-3">
+      <IzinLetterPreviewDialog target={previewTarget} onClose={() => setPreviewTarget(null)} />
       {selected.size > 0 ? (
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary/20 bg-primary/5 p-2.5 text-sm">
           <span className="font-medium">{selected.size} Document Dipilih</span>

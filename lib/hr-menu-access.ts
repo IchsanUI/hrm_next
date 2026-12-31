@@ -51,6 +51,7 @@ export const HR_MENU_GROUPS = [
     key: "approval",
     label: "Izin",
     items: [
+      { key: "approval.dashboard", label: "Dashboard Izin" },
       { key: "approval.monitoring", label: "Monitoring Izin" },
       { key: "approval.alur", label: "Alur Approval" },
       { key: "approval.pengaturan", label: "Pengaturan Izin" },
@@ -141,6 +142,7 @@ export const HR_MENU_PATH_PREFIXES: [string, HrMenuKey][] = [
   ["/admin/absensi/dashboard", "absensi.dashboard"],
   ["/admin/absensi/data", "absensi.data"],
   ["/admin/absensi/pengaturan", "absensi.pengaturan"],
+  ["/admin/izin/dashboard", "approval.dashboard"],
   ["/admin/izin/monitoring", "approval.monitoring"],
   ["/admin/alur-approval", "approval.alur"],
   ["/admin/izin/pengaturan", "approval.pengaturan"],

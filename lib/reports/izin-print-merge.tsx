@@ -1,7 +1,7 @@
 import { readFile } from "fs/promises"
 import path from "path"
 
-import { PDFDocument, StandardFonts, rgb, type PDFPage } from "pdf-lib"
+import { PDFDocument, StandardFonts, degrees, rgb, type PDFPage } from "pdf-lib"
 import { renderToBuffer, Document } from "@react-pdf/renderer"
 
 import {
@@ -108,6 +108,48 @@ async function tryMergeAttachmentPdf(
   }
 }
 
+// Status surat dari kolom tanda tangannya — surat yang belum final (masih
+// ada tahap menunggu/diproses/revisi) atau ditolak diberi cap air diagonal,
+// supaya pratinjau dari Monitoring Izin tidak disangka surat resmi.
+// Pengajuan yang sudah disetujui penuh tidak dicap (tampilan cetak biasa).
+export function letterStatusStamp(entry: IzinPrintEntry): string | null {
+  const statuses =
+    entry.type === "overtime"
+      ? entry.doc.columns.map((c) => c.status)
+      : entry.type === "generic"
+        ? entry.doc.approvalColumns.map((c) => c.status)
+        : [
+            ...entry.doc.considerationColumns.map((c) => c.status),
+            ...(entry.doc.substitute?.status ? [entry.doc.substitute.status] : []),
+          ]
+  if (statuses.includes("REJECTED")) return "DITOLAK"
+  if (statuses.some((st) => st === "WAITING" || st === "IN_PROGRESS" || st === "REVISED")) {
+    return "DRAF - BELUM DISETUJUI"
+  }
+  return null
+}
+
+async function stampLetterStatus(finalDoc: PDFDocument, pages: PDFPage[], text: string) {
+  const font = await finalDoc.embedFont(StandardFonts.HelveticaBold)
+  const size = text.length > 10 ? 48 : 72
+  const textWidth = font.widthOfTextAtSize(text, size)
+  const angle = 35
+  const rad = (angle * Math.PI) / 180
+  for (const page of pages) {
+    const { width, height } = page.getSize()
+    // Titik awal digeser supaya teks yang diputar tetap berpusat di halaman.
+    page.drawText(text, {
+      x: width / 2 - (textWidth / 2) * Math.cos(rad) + (size / 2) * Math.sin(rad),
+      y: height / 2 - (textWidth / 2) * Math.sin(rad) - (size / 2) * Math.cos(rad),
+      size,
+      font,
+      color: text === "DITOLAK" ? rgb(0.8, 0.1, 0.1) : rgb(0.85, 0.45, 0.05),
+      opacity: 0.18,
+      rotate: degrees(angle),
+    })
+  }
+}
+
 // Gabungkan surat + lampiran jadi SATU file PDF utuh — lampiran bergambar
 // sudah inline di halaman surat (lihat AttachmentThumbnails di
 // izin-print-pdf.tsx), sementara lampiran PDF asli (dokumen pendukung cuti
@@ -128,6 +170,8 @@ export async function mergeIzinPrintPdf(
     const letterPdf = await PDFDocument.load(letterBuffer)
     const letterPages = await finalDoc.copyPages(letterPdf, letterPdf.getPageIndices())
     letterPages.forEach((p) => finalDoc.addPage(p))
+    const stamp = letterStatusStamp(entry)
+    if (stamp) await stampLetterStatus(finalDoc, letterPages, stamp)
 
     const pdfAttachments = entry.doc.attachments.filter((a) => !isImageUrl(a.url))
     for (const attachment of pdfAttachments) {

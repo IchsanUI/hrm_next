@@ -1,5 +1,6 @@
 import path from "path";
 import { readFileSync } from "fs";
+import bwipjs from "bwip-js/node";
 
 import type { Style } from "@react-pdf/stylesheet";
 import {
@@ -94,6 +95,8 @@ const styles = StyleSheet.create({
   letterheadImage: { width: "100%" },
   docNumberRow: { alignItems: "flex-end", marginBottom: 8 },
   docNumberText: { fontSize: 8, color: "#737373" },
+  docNumberBlock: { alignItems: "center" },
+  barcode: { flexDirection: "row", height: 24, marginBottom: 2 },
   docTitleRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -339,18 +342,57 @@ function Letterhead({ url }: { url: string | null }) {
 // file unduhan & URL detail izin) di pojok kanan atas, pengganti header lama.
 // `title` opsional — cuma diisi OvertimePrintPage ("Surat Pengajuan Lembur"),
 // format izin generik lain tidak pakai judul di posisi ini.
+// Barcode Code128 berisi No. Surat — digambar sebagai batang vektor (View)
+// dari lebar modul hasil bwip-js raw(), jadi tetap tajam saat dicetak dan
+// bisa dipindai scanner barcode biasa. Gagal encode → barcode dilewati,
+// surat tetap tercetak.
+const BARCODE_MODULE_PT = 0.55;
+function Barcode({ value }: { value: string }) {
+  let widths: number[] = [];
+  try {
+    const [first] = bwipjs.raw("code128", value, {});
+    widths = first && "sbs" in first ? first.sbs : [];
+  } catch {
+    return null;
+  }
+  if (widths.length === 0) return null;
+  return (
+    <View style={styles.barcode}>
+      {widths.map((w, i) => (
+        <View
+          key={i}
+          style={{
+            width: w * BARCODE_MODULE_PT,
+            height: "100%",
+            backgroundColor: i % 2 === 0 ? "#111111" : "transparent",
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
+function DocNumberBlock({ publicId }: { publicId: string }) {
+  return (
+    <View style={styles.docNumberBlock}>
+      <Barcode value={publicId} />
+      <Text style={styles.docNumberText}>No. Surat: {publicId}</Text>
+    </View>
+  );
+}
+
 function DocNumber({ publicId, title }: { publicId: string; title?: string }) {
   if (title) {
     return (
       <View style={styles.docTitleRow}>
         <Text style={styles.docTitleText}>{title}</Text>
-        <Text style={styles.docNumberText}>No. Surat: {publicId}</Text>
+        <DocNumberBlock publicId={publicId} />
       </View>
     );
   }
   return (
     <View style={styles.docNumberRow}>
-      <Text style={styles.docNumberText}>No. Surat: {publicId}</Text>
+      <DocNumberBlock publicId={publicId} />
     </View>
   );
 }

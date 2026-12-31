@@ -53,6 +53,7 @@ export default async function PengaturanIzinPage() {
 
       <OvertimeAutoRejectToggle
         enabled={izinSettings?.overtimeAutoRejectEnabled ?? true}
+        mode={izinSettings?.overtimeAutoRejectMode ?? "WITHIN_24_HOURS"}
         canManage={session?.user.role === "SUPER_ADMIN"}
       />
     </div>

@@ -41,7 +41,7 @@ export const FEATURES: FeatureDef[] = [
     label: "Approval Center",
     paths: ["/pegawai/approval-center"],
     warning:
-      "Pengajuan yang sedang menunggu persetujuan tidak bisa diproses selama nonaktif. Izin Lembur yang tidak diproses dalam 24 jam bisa ditolak otomatis oleh sistem.",
+      "Pengajuan yang sedang menunggu persetujuan tidak bisa diproses selama nonaktif. Izin Lembur yang tidak diproses sampai batas waktunya bisa ditolak otomatis oleh sistem.",
   },
   { key: "ruang-tim", label: "Ruang Tim", paths: ["/pegawai/ruang-tim"] },
   {

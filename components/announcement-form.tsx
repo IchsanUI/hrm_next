@@ -90,6 +90,9 @@ export function AnnouncementForm({
   const [pendingTemplate, setPendingTemplate] = useState<AnnouncementTemplate | null>(null)
   const [mode, setMode] = useState<"sekarang" | "jadwal">(initial.scheduledAt ? "jadwal" : "sekarang")
   const [isPending, startTransition] = useTransition()
+  // Pengunci klik ganda — isPending baru true setelah render berikutnya, jadi
+  // dua klik yang sangat cepat masih bisa lolos kalau cuma mengandalkannya.
+  const submittingRef = useRef(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const set = <K extends keyof AnnouncementFormValues>(key: K, value: AnnouncementFormValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }))
@@ -131,6 +134,8 @@ export function AnnouncementForm({
   }
 
   function submit(intent: "draf" | "terbit" | "jadwal") {
+    if (submittingRef.current) return
+    submittingRef.current = true
     const fd = new FormData()
     if (values.publicId) fd.set("publicId", values.publicId)
     fd.set("intent", intent)
@@ -150,8 +155,17 @@ export function AnnouncementForm({
     files.forEach((f) => fd.append("files", f))
 
     startTransition(async () => {
-      const result: SaveResult = await postLibraryForm<SaveResult>("/api/pengumuman/simpan", fd)
+      let result: SaveResult
+      try {
+        result = await postLibraryForm<SaveResult>("/api/pengumuman/simpan", fd)
+      } catch {
+        submittingRef.current = false
+        toast.error("Gagal menyimpan pengumuman. Periksa koneksi lalu coba lagi.")
+        return
+      }
       if (result.error) {
+        submittingRef.current = false
+        setConfirmOpen(false)
         toast.error(result.error)
         if (result.publicId) router.replace(`/admin/pengumuman/${result.publicId}/ubah`)
         return
@@ -521,7 +535,7 @@ export function AnnouncementForm({
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+      <AlertDialog open={confirmOpen} onOpenChange={(open) => !isPending && setConfirmOpen(open)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
@@ -544,9 +558,16 @@ export function AnnouncementForm({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Periksa lagi</AlertDialogCancel>
-            <AlertDialogAction onClick={() => submit(mode === "jadwal" ? "jadwal" : "terbit")}>
-              {mode === "jadwal" ? "Ya, jadwalkan" : "Ya, terbitkan"}
+            <AlertDialogCancel disabled={isPending}>Periksa lagi</AlertDialogCancel>
+            <AlertDialogAction disabled={isPending} onClick={() => submit(mode === "jadwal" ? "jadwal" : "terbit")}>
+              {isPending ? <Loader2 className="size-4 animate-spin" /> : null}
+              {isPending
+                ? mode === "jadwal"
+                  ? "Menjadwalkan..."
+                  : "Menerbitkan..."
+                : mode === "jadwal"
+                  ? "Ya, jadwalkan"
+                  : "Ya, terbitkan"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

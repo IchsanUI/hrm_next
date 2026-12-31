@@ -39,7 +39,7 @@ import {
   type Count,
   type RangeKey,
 } from "@/lib/superadmin-monitoring"
-import { AutoRefresh } from "@/components/auto-refresh"
+import { RefreshButton } from "@/components/refresh-button"
 import { HourlyActivityChart } from "@/components/hourly-activity-chart"
 
 // Dashboard khusus SUPER_ADMIN — murni monitoring sistem & keamanan (log,
@@ -371,7 +371,9 @@ export async function SuperAdminDashboard({ greeting, range }: { greeting: strin
               </Link>
             ))}
           </nav>
-          <AutoRefresh intervalSeconds={60} />
+          <RefreshButton
+            updatedAt={now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}
+          />
         </div>
       </section>
 

@@ -2006,6 +2006,11 @@ model IzinTypeSetting {
 
 // Pengaturan umum modul Izin (singleton, id selalu 1 — sama pola dengan
 // PayrollSettings/AttendanceSettings/BpjsSettings).
+enum OvertimeAutoRejectMode {
+  WITHIN_24_HOURS // ditolak bila step pertama belum diproses 24 jam sejak diajukan
+  END_OF_DAY // ditolak bila step pertama belum diproses sampai akhir hari pengajuan
+}
+
 model IzinSettings {
   id Int @id @default(1)
 
@@ -2026,6 +2031,10 @@ model IzinSettings {
   // halaman yang sama yang juga boleh HR_ADMIN dengan akses "approval.pengaturan",
   // karena mematikan ini berefek ke SEMUA pengajuan lembur organisasi.
   overtimeAutoRejectEnabled Boolean @default(true)
+  // Batas waktu auto-reject: 24 jam berjalan sejak diajukan (perilaku lama,
+  // default) atau akhir hari pengajuan (23:59 WIB hari itu). Lihat
+  // lib/overtime-auto-reject.ts.
+  overtimeAutoRejectMode    OvertimeAutoRejectMode @default(WITHIN_24_HOURS)
 
   updatedAt DateTime @updatedAt
 

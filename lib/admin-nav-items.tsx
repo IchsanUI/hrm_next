@@ -392,6 +392,12 @@ export function buildAdminNavItems({
 
   const izinItems = accessibleItems([
     {
+      key: "approval.dashboard",
+      label: "Dashboard Izin",
+      href: "/admin/izin/dashboard",
+      icon: <Gauge className="size-4 shrink-0" />,
+    },
+    {
       key: "approval.monitoring",
       label: "Monitoring Izin",
       href: "/admin/izin/monitoring",

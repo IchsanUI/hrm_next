@@ -1,10 +1,15 @@
+import type { OvertimeAutoRejectMode } from "@prisma/client"
+
 import { prisma } from "@/lib/prisma"
 import { logActivity } from "@/lib/activity-log"
 import { createNotification } from "@/lib/notifications"
 
 // Aturan: pengajuan Izin Lembur otomatis DITOLAK kalau step approval
-// Atasan Langsung/Kepala Departemen belum diproses dalam 24 jam sejak
-// diajukan. Sengaja CUMA step itu yang punya deadline ini — begitu atasan
+// Atasan Langsung/Kepala Departemen belum diproses sampai batas waktunya —
+// tergantung mode di Pengaturan Izin (IzinSettings.overtimeAutoRejectMode):
+// - WITHIN_24_HOURS (default): 24 jam berjalan sejak diajukan.
+// - END_OF_DAY: akhir hari pengajuan (23:59 WIB) — diajukan Senin 09.00
+//   maupun 21.00, sama-sama ditolak begitu masuk Selasa 00.00. Sengaja CUMA step itu yang punya deadline ini — begitu atasan
 // langsung approve, itu sudah jadi fakta operasional (stafnya memang
 // lembur dengan sepengetahuan atasan) yang tidak boleh dibatalkan lagi
 // gara-gara approver berikutnya (mis. Direksi) lambat memproses.
@@ -21,8 +26,22 @@ import { createNotification } from "@/lib/notifications"
 // literal order=1.
 const AUTO_REJECT_AFTER_MS = 24 * 60 * 60 * 1000
 const FIRST_APPROVER_TYPES = ["ATASAN_LANGSUNG", "KEPALA_DEPARTEMEN"] as const
-const AUTO_REJECT_REASON =
-  "Otomatis ditolak sistem — tidak diproses Atasan Langsung/Kepala Departemen dalam 24 jam sejak diajukan."
+
+// Frasa batas waktu per mode — dipakai di alasan penolakan, notifikasi, log.
+export const OVERTIME_AUTO_REJECT_DEADLINE_TEXT: Record<OvertimeAutoRejectMode, string> = {
+  WITHIN_24_HOURS: "dalam 24 jam sejak diajukan",
+  END_OF_DAY: "sampai akhir hari pengajuan",
+}
+
+// Pengajuan yang dibuat SEBELUM waktu ini sudah lewat batas.
+function cutoffFor(mode: OvertimeAutoRejectMode, now: Date) {
+  if (mode === "END_OF_DAY") {
+    // Awal hari ini (00:00 WIB, server TZ Asia/Jakarta) — semua pengajuan
+    // dari hari-hari sebelumnya sudah lewat akhir hari pengajuannya.
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  }
+  return new Date(now.getTime() - AUTO_REJECT_AFTER_MS)
+}
 
 export type OvertimeAutoRejectResult = {
   checkedAt: string
@@ -31,6 +50,7 @@ export type OvertimeAutoRejectResult = {
   // seperti biasa, cuma jadi no-op, BUKAN error, supaya penjadwal eksternal
   // (crontab, dst) tidak perlu tahu status togglenya.
   enabled: boolean
+  mode: OvertimeAutoRejectMode
   rejectedCount: number
   rejectedPublicIds: string[]
   failedIds: number[]
@@ -47,17 +67,23 @@ export async function runOvertimeAutoReject(): Promise<OvertimeAutoRejectResult>
   const izinSettings = await prisma.izinSettings.findUnique({ where: { id: 1 } })
   // Baris belum pernah dibuat (belum pernah upsert dari halaman Pengaturan
   // Izin sama sekali) = anggap default true, sama seperti kolomnya di schema.
+  const mode: OvertimeAutoRejectMode = izinSettings?.overtimeAutoRejectMode ?? "WITHIN_24_HOURS"
   if (izinSettings && !izinSettings.overtimeAutoRejectEnabled) {
-    return { checkedAt: now.toISOString(), enabled: false, rejectedCount: 0, rejectedPublicIds: [], failedIds: [] }
+    return { checkedAt: now.toISOString(), enabled: false, mode, rejectedCount: 0, rejectedPublicIds: [], failedIds: [] }
   }
 
-  const cutoff = new Date(now.getTime() - AUTO_REJECT_AFTER_MS)
+  const cutoff = cutoffFor(mode, now)
+  const deadlineText = OVERTIME_AUTO_REJECT_DEADLINE_TEXT[mode]
+  const reason = `Otomatis ditolak sistem — tidak diproses Atasan Langsung/Kepala Departemen ${deadlineText}.`
 
   // Tidak bisa difilter "step non-SKIPPED pertama" langsung lewat Prisma
   // WHERE (butuh urutan per-request) — ambil semua kandidat kedaluwarsa
   // dengan SELURUH approvalSteps-nya, saring step efektif pertama di JS.
   const candidateRequests = await prisma.overtimeRequest.findMany({
-    where: { status: "PENDING_APPROVAL", createdAt: { lte: cutoff } },
+    where: {
+      status: "PENDING_APPROVAL",
+      createdAt: mode === "END_OF_DAY" ? { lt: cutoff } : { lte: cutoff },
+    },
     include: {
       employee: { select: { fullName: true, user: { select: { id: true } } } },
       approvalSteps: { orderBy: { order: "asc" } },
@@ -71,7 +97,7 @@ export async function runOvertimeAutoReject(): Promise<OvertimeAutoRejectResult>
     const firstStep = request.approvalSteps.find((s) => s.status !== "SKIPPED")
     if (!firstStep) continue // semua step ke-skip (seharusnya tidak mungkin, request-nya sendiri dijaga butuh minimal 1 approver aktif saat dibuat)
     if (firstStep.status !== "IN_PROGRESS") continue // sudah diproses (APPROVED/REJECTED) — bukan urusan job ini
-    if (!FIRST_APPROVER_TYPES.includes(firstStep.approverType as (typeof FIRST_APPROVER_TYPES)[number])) continue // step efektif pertamanya BUKAN Atasan Langsung/Kepala Departemen (mis. langsung DIREKSI) — tidak ada deadline 24 jam
+    if (!FIRST_APPROVER_TYPES.includes(firstStep.approverType as (typeof FIRST_APPROVER_TYPES)[number])) continue // step efektif pertamanya BUKAN Atasan Langsung/Kepala Departemen (mis. langsung DIREKSI) — tidak ada batas waktu
 
     try {
       // updateMany dengan guard status di WHERE (bukan `update` biasa) —
@@ -80,7 +106,7 @@ export async function runOvertimeAutoReject(): Promise<OvertimeAutoRejectResult>
       // bukan saling menimpa.
       const { count: stepUpdated } = await prisma.overtimeApprovalStep.updateMany({
         where: { id: firstStep.id, status: "IN_PROGRESS" },
-        data: { status: "REJECTED", notes: AUTO_REJECT_REASON, actedAt: now },
+        data: { status: "REJECTED", notes: reason, actedAt: now },
       })
       if (stepUpdated === 0) continue
 
@@ -91,7 +117,7 @@ export async function runOvertimeAutoReject(): Promise<OvertimeAutoRejectResult>
 
       const { count: requestUpdated } = await prisma.overtimeRequest.updateMany({
         where: { id: request.id, status: "PENDING_APPROVAL" },
-        data: { status: "REJECTED", rejectionReason: AUTO_REJECT_REASON },
+        data: { status: "REJECTED", rejectionReason: reason },
       })
       if (requestUpdated === 0) continue
 
@@ -99,7 +125,7 @@ export async function runOvertimeAutoReject(): Promise<OvertimeAutoRejectResult>
         await createNotification({
           userId: request.employee.user.id,
           title: "Izin Lembur Ditolak Otomatis",
-          message: `Pengajuan izin lembur Anda untuk tanggal ${request.date.toLocaleDateString("id-ID")} otomatis ditolak karena tidak diproses Atasan Langsung/Kepala Departemen dalam 24 jam.`,
+          message: `Pengajuan izin lembur Anda untuk tanggal ${request.date.toLocaleDateString("id-ID")} otomatis ditolak karena tidak diproses Atasan Langsung/Kepala Departemen ${deadlineText}.`,
           link: `/pegawai/riwayat-izin/${request.publicId}`,
         })
       }
@@ -109,7 +135,7 @@ export async function runOvertimeAutoReject(): Promise<OvertimeAutoRejectResult>
         username: "system",
         action: "UPDATE",
         entityType: "OvertimeRequest",
-        description: `Sistem menolak otomatis izin lembur (${request.id}) milik "${request.employee.fullName}" — kedaluwarsa 24 jam tanpa diproses Atasan Langsung/Kepala Departemen.`,
+        description: `Sistem menolak otomatis izin lembur (${request.id}) milik "${request.employee.fullName}" — tidak diproses Atasan Langsung/Kepala Departemen ${deadlineText}.`,
       })
 
       rejectedPublicIds.push(request.publicId)
@@ -122,6 +148,7 @@ export async function runOvertimeAutoReject(): Promise<OvertimeAutoRejectResult>
   return {
     checkedAt: now.toISOString(),
     enabled: true,
+    mode,
     rejectedCount: rejectedPublicIds.length,
     rejectedPublicIds,
     failedIds,

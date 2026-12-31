@@ -6,6 +6,17 @@
 export type ReleaseNote = { title: string; points: string[] }
 
 export const RELEASE_NOTES: Record<string, ReleaseNote> = {
+  "1.17.0": {
+    title: "Dashboard Izin, pratinjau surat, dan perbaikan lainnya",
+    points: [
+      "Menu baru **Dashboard Izin** untuk Admin: lihat siapa yang paling sering lembur, izin terlambat, izin tidak masuk, pulang cepat, meninggalkan kantor, dan lupa absen, lengkap dengan tren 12 bulan.",
+      "Di **Monitoring Izin**, tombol **Lihat Surat** menampilkan surat dalam format cetak langsung di layar, termasuk pengajuan yang masih diproses (diberi tanda DRAF).",
+      "Surat izin yang dicetak kini dilengkapi **barcode nomor surat**.",
+      "Batas waktu auto-reject Izin Lembur kini bisa dipilih: 24 jam sejak diajukan, atau sampai akhir hari pengajuan.",
+      "Halaman yang memuat ulang otomatis kini berhenti saat tab tidak dibuka dan bisa dialihkan ke mode manual, sehingga lebih ringan.",
+      "Perbaikan: pengumuman tidak lagi terkirim berkali-kali saat tombol Terbitkan diklik beberapa kali.",
+    ],
+  },
   "1.16.0": {
     title: "Masuk HRIS dengan Passkey",
     points: [

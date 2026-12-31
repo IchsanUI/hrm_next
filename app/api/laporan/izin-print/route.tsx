@@ -51,6 +51,14 @@ export async function GET(request: Request) {
   if (selections.length === 0) {
     return NextResponse.json({ error: "Tidak ada pengajuan yang dipilih." }, { status: 400 })
   }
+  // ?preview=1 — tombol "Lihat Surat" di Monitoring Izin: satu pengajuan,
+  // status apa pun (termasuk yang masih diproses — diberi cap air DRAF, lihat
+  // letterStatusStamp), dikirim inline lalu digambar ke canvas oleh
+  // components/izin-letter-preview-dialog.tsx (popup hanya-lihat).
+  const preview = url.searchParams.get("preview") === "1"
+  if (preview && selections.length !== 1) {
+    return NextResponse.json({ error: "Pratinjau hanya untuk satu pengajuan." }, { status: 400 })
+  }
 
   // Lembur ("Surat Perintah Lembur") pakai format cetak & fetch sendiri —
   // lihat lib/izin-print.ts. Cuti Tahunan >3 hari/Cuti Bersalin/Cuti
@@ -91,7 +99,9 @@ export async function GET(request: Request) {
     username: session.user.username,
     action: "DOWNLOAD",
     entityType: "Report",
-    description: `${session.user.username} mengunduh PDF Surat Izin (${entries.length} pengajuan).`,
+    description: preview
+      ? `${session.user.username} melihat Surat Izin ${entries[0].doc.publicId}.`
+      : `${session.user.username} mengunduh PDF Surat Izin (${entries.length} pengajuan).`,
   })
 
   // Satu pengajuan → langsung unduh PDF-nya. Lebih dari satu → PDF per
@@ -104,7 +114,9 @@ export async function GET(request: Request) {
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="${fileNameOf(entries[0])}"`,
+        "Content-Disposition": `${preview ? "inline" : "attachment"}; filename="${fileNameOf(entries[0])}"`,
+        // Pratinjau jangan disimpan di cache browser/proxy.
+        ...(preview ? { "Cache-Control": "no-store" } : {}),
       },
     })
   }

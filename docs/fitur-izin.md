@@ -114,7 +114,7 @@ Wajib melampirkan Surat Keterangan Sakit/Dokter. Dokumennya **boleh menyusul**
 
 Diajukan sebagai rencana, lalu dilengkapi laporan detail setelah selesai.
 Lokasi saat mengajukan direkam. Pengajuan yang **tidak diproses Atasan
-Langsung/Kepala Departemen dalam 24 jam otomatis ditolak sistem** (lihat
+Langsung/Kepala Departemen sampai batas waktunya otomatis ditolak sistem** (lihat
 bagian Auto-Reject di bawah).
 
 ### Izin Terlambat, Pulang Cepat, Meninggalkan Kantor
@@ -176,16 +176,24 @@ Kalau pemohon tidak memilih pengganti, step-nya dilewati.
 | Ditolak | Ditolak di salah satu step |
 | Revisi | Pegawai pengganti menyatakan tidak bersedia |
 
-### Auto-Reject Izin Lembur 24 Jam
+### Auto-Reject Izin Lembur
 
 Izin Lembur yang **step approval pertamanya** (Atasan Langsung/Kepala
-Departemen) tidak diproses dalam **24 jam sejak diajukan** otomatis ditolak
-sistem.
+Departemen) tidak diproses sampai **batas waktunya** otomatis ditolak sistem.
+Batas waktunya dipilih SUPER_ADMIN di **Pengaturan Izin**:
+
+| Mode | Batas waktu | Contoh (diajukan Senin 16.00) |
+|---|---|---|
+| **24 jam sejak diajukan** (bawaan) | 24 jam berjalan sejak waktu pengajuan | Selasa 16.00 |
+| **Akhir hari pengajuan** | Pukul 23.59 di hari pengajuan | Senin 23.59 |
 
 - Hanya step pertama yang punya batas waktu. Begitu atasan menyetujui,
   pengajuan aman berapa lama pun step berikutnya diproses.
-- Dihitung 24 jam berjalan sejak waktu pengajuan — bukan hari kalender, jadi
-  akhir pekan ikut terhitung.
+- Akhir pekan ikut terhitung di kedua mode.
+- Mode akhir hari: pengajuan yang dibuat larut malam punya waktu yang sangat
+  singkat untuk diproses atasan (mis. diajukan 23.30 → ditolak 00.00).
+- Penolakan terjadi saat cron berikutnya berjalan, jadi bisa terlambat
+  beberapa menit dari batasnya, sesuai jadwal cron.
 - Bisa dimatikan SUPER_ADMIN lewat **Pengaturan Izin**.
 - Berjalan lewat cron eksternal yang memanggil
   `/api/cron/reject-expired-overtime`; kalau cron-nya tidak dijadwalkan di
@@ -238,7 +246,15 @@ Di `/admin/izin/pengaturan` (SUPER_ADMIN, atau HR_ADMIN yang diberi akses
 - **Riwayat Izin** (`/admin/riwayat-izin`) — seluruh pengajuan, bisa dicetak
   jadi PDF (format formal khusus untuk Cuti, Cuti Bersalin, Cuti Khusus, dan
   Cuti Besar di atas 3 hari; sisanya format generik)
-- **Monitoring Izin** (`/admin/izin/monitoring`) — pemantauan lintas jenis
+- **Dashboard Izin** (`/admin/izin/dashboard`) — peringkat pegawai yang paling
+  sering lembur, izin terlambat, izin tidak masuk, pulang cepat, meninggalkan
+  kantor, lupa absen, dan mengajukan lewat batas; komposisi per jenis & bagian;
+  tren 12 bulan. Filter bulan & bagian. Pengajuan ditolak tidak dihitung
+- **Monitoring Izin** (`/admin/izin/monitoring`) — pemantauan lintas jenis.
+  Tombol **Lihat Surat** membuka surat dalam format cetak di popup (hanya
+  lihat, tanpa unduh) untuk status apa pun; surat yang belum final diberi cap
+  air "DRAF - BELUM DISETUJUI" atau "DITOLAK". Belum tersedia untuk Izin Absen
+  Diluar Kantor & Izin Tidak Absen (belum punya format surat)
 - **Saldo Cuti Pegawai** (`/admin/saldo-cuti`) — atur kuota & penyesuaian
 - **Laporan** — rekap izin per periode
 

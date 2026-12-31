@@ -47,16 +47,25 @@ export async function publishAnnouncement(
   if (recipientIds.length === 0) throw new Error("Tidak ada penerima.")
 
   const now = new Date()
-  await prisma.$transaction([
-    prisma.announcementRecipient.createMany({
+  // Klaim atomik: status diubah ke TERBIT HANYA bila masih DRAF/TERJADWAL.
+  // Kalau dua permintaan terbit datang bersamaan (tombol diklik berkali-kali,
+  // atau penjadwal bertepatan dengan terbit manual), cuma satu yang menang —
+  // yang lain tidak mengirim notifikasi kedua.
+  const claimed = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.announcement.updateMany({
+      where: { id: announcementId, status: { in: ["DRAF", "TERJADWAL"] } },
+      data: { status: "TERBIT", publishedAt: now, submittedAt: a.submittedAt ?? now, scheduledAt: null },
+    })
+    if (count === 0) return false
+    await tx.announcementRecipient.createMany({
       data: recipientIds.map((userId) => ({ announcementId, userId })),
       skipDuplicates: true,
-    }),
-    prisma.announcement.update({
-      where: { id: announcementId },
-      data: { status: "TERBIT", publishedAt: now, submittedAt: a.submittedAt ?? now, scheduledAt: null },
-    }),
-  ])
+    })
+    return true
+  })
+  if (!claimed) {
+    return { recipientCount: await prisma.announcementRecipient.count({ where: { announcementId } }) }
+  }
   await notifyRecipients(a.publicId, recipientIds, `Pengumuman: ${a.title}`, announcementExcerpt(a.body))
   return { recipientCount: recipientIds.length }
 }
