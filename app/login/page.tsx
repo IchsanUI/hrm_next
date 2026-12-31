@@ -46,7 +46,12 @@ export default async function LoginPage({
   ]);
 
   return (
-    <main className="flex min-h-screen flex-col bg-background lg:flex-row lg:p-4">
+    <main className="relative isolate flex min-h-screen flex-col overflow-hidden bg-background lg:flex-row lg:p-4">
+      {/* Latar dekoratif: rona gradasi + pola logo HRIS berulang (lihat
+          .login-backdrop di globals.css). Tipis di mode terang & gelap. */}
+      <div aria-hidden className="login-backdrop pointer-events-none absolute inset-0 -z-10">
+        <div className="login-backdrop-pattern absolute inset-0" />
+      </div>
       <div className="relative h-48 w-full shrink-0 overflow-hidden sm:h-64 lg:h-auto lg:w-1/2 lg:rounded-3xl">
         <TimeOfDayWallpaper wallpapers={appearance.wallpapers} slideSeconds={appearance.slideSeconds} />
         {/* Sebelumnya ada scrim gelap nutupin SELURUH foto biar teks putih

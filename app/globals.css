@@ -230,3 +230,33 @@
     background: #fff !important;
   }
 }
+
+/* Latar halaman login — logo HRIS diulang sebagai pola, diwarnai gradasi
+   tipis (bukan warna asli logo) lewat mask. Lapisan 1: rona gradasi lembut
+   di atas bg-background. Lapisan 2: pola logo yang memudar ke tengah supaya
+   area form tetap bersih. Opasitas sengaja kecil di kedua tema. */
+.login-backdrop {
+  background-image:
+    radial-gradient(ellipse 70% 55% at 100% 0%, color-mix(in oklab, var(--primary) 9%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 0% 100%, color-mix(in oklab, #4f5bd5 7%, transparent), transparent 70%);
+}
+.login-backdrop-pattern {
+  background-image: linear-gradient(135deg, var(--primary) 0%, #3b82f6 50%, #8b5cf6 100%);
+  opacity: 0.07;
+  -webkit-mask-image: url("/login-pattern.svg"), radial-gradient(ellipse 90% 80% at 50% 50%, transparent 25%, #000 85%);
+  mask-image: url("/login-pattern.svg"), radial-gradient(ellipse 90% 80% at 50% 50%, transparent 25%, #000 85%);
+  -webkit-mask-size: 120px 120px, 100% 100%;
+  mask-size: 120px 120px, 100% 100%;
+  -webkit-mask-repeat: repeat, no-repeat;
+  mask-repeat: repeat, no-repeat;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.dark .login-backdrop {
+  background-image:
+    radial-gradient(ellipse 70% 55% at 100% 0%, color-mix(in oklab, var(--primary) 8%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 0% 100%, color-mix(in oklab, #6366f1 8%, transparent), transparent 70%);
+}
+.dark .login-backdrop-pattern {
+  opacity: 0.06;
+}
